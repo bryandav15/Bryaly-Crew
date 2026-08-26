@@ -1,0 +1,752 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FAKESHOP APPAREL | Tienda de Ropa Urbana & Streetwear</title>
+    <meta name="description" content="Fake Shop de Ropa - Colección moderna de streetwear, sudaderas, camisetas, calzado y accesorios con envíos a todo México.">
+    
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+    
+    <!-- Stylesheet -->
+    <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+
+    <!-- Top Announcement Bar -->
+    <aside class="top-announcement" aria-label="Aviso promocional">
+        <div class="container announcement-content">
+            <span><strong>ENVÍO GRATIS</strong> en todas las compras mayores a $999 MXN · Entrega express garantizada</span>
+            <div class="top-quick-auth">
+                <span class="auth-guest-only">Acceso rápido:</span>
+                <button type="button" class="btn-demo-tag btn-demo-login auth-guest-only" data-demo-type="client">Cliente Demo</button>
+                <button type="button" class="btn-demo-tag btn-demo-login auth-guest-only" data-demo-type="admin">Admin Natalia (nat)</button>
+            </div>
+        </div>
+    </aside>
+
+    <!-- Main Navigation Header -->
+    <header class="main-header" id="main-header">
+        <div class="container header-container">
+            <!-- Brand Logo -->
+            <a href="/" class="brand-logo" data-navigate="catalog" id="brand-logo-link">
+                <span class="logo-mark">FS</span>
+                <span class="logo-text">FAKESHOP<span class="logo-accent">.APPAREL</span></span>
+            </a>
+
+            <!-- Search Bar with Instant Clear -->
+            <div class="header-search-wrap">
+                <form class="search-form" id="header-search-form" onsubmit="return false;" role="search">
+                    <svg class="search-svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+                    <input type="text" 
+                           id="search-input" 
+                           class="search-input" 
+                           placeholder="Buscar prendas, sudaderas, chaquetas, pantalones..." 
+                           autocomplete="off"
+                           aria-label="Buscar productos">
+                    <button type="button" id="clear-search-btn" class="clear-search-btn" title="Limpiar búsqueda" style="display: none;">&times;</button>
+                    <button type="button" id="search-btn" class="btn btn-search" id="btn-search-submit">Buscar</button>
+                </form>
+            </div>
+
+            <!-- Navigation Actions -->
+            <nav class="header-actions" aria-label="Navegación principal">
+                <button class="nav-btn" data-navigate="catalog" id="nav-btn-catalog" title="Ver Catálogo">
+                    <span class="nav-btn-label">Catálogo</span>
+                </button>
+
+                <button class="nav-btn" data-navigate="tracking" id="nav-btn-tracking" title="Rastrear Paquete">
+                    <span class="nav-btn-label">Rastreo de Envíos</span>
+                </button>
+
+                <!-- Admin Link (Only for ROLE_ADMIN) -->
+                <button class="nav-btn auth-admin-only d-none" data-navigate="admin" id="nav-btn-admin" title="Panel de Administración">
+                    <span class="nav-btn-label">Panel Admin</span>
+                </button>
+
+                <!-- Cart Button with Count Badge -->
+                <button class="nav-btn cart-btn-toggle" id="cart-toggle-btn" title="Ver Carrito de Compras" aria-label="Carrito de compras">
+                    <span class="nav-btn-label">Carrito</span>
+                    <span class="cart-count-badge" id="cart-badge-count" style="display: none;">0</span>
+                </button>
+
+                <!-- Guest Auth Trigger -->
+                <button class="btn btn-primary btn-sm auth-guest-only" onclick="App.openAuthModal('login')" id="btn-open-login">
+                    Iniciar Sesión
+                </button>
+
+                <!-- User Profile Dropdown / Trigger -->
+                <div class="user-menu-wrap auth-user-only d-none">
+                    <button class="user-menu-btn" id="user-menu-btn" data-navigate="profile" title="Mi Cuenta">
+                        <div class="user-avatar-initial" id="nav-user-initial">U</div>
+                        <div class="user-info-text">
+                            <span class="user-name" id="nav-user-name">Usuario</span>
+                            <span class="badge badge-client" id="nav-user-role">CLIENTE</span>
+                        </div>
+                    </button>
+                    <button class="btn-icon-logout" onclick="Auth.logout()" title="Cerrar Sesión" id="btn-nav-logout">
+                        Salir
+                    </button>
+                </div>
+            </nav>
+        </div>
+    </header>
+
+    <!-- Main Content Area -->
+    <main class="main-content" id="main-content">
+
+        <!-- ============================================== -->
+        <!-- VIEW: CATALOG (DEFAULT)                       -->
+        <!-- ============================================== -->
+        <section class="app-view" id="view-catalog">
+            <!-- Hero Banner -->
+            <div class="hero-banner">
+                <div class="container hero-content">
+                    <div class="hero-text-col">
+                        <span class="hero-subtitle">Nueva Colección 2026 // Streetwear Premium</span>
+                        <h1 class="hero-title">Ropa Auténtica, Diseño Minimalista y Calidad Superior</h1>
+                        <p class="hero-desc">Descubre sudaderas oversize, chaquetas térmicas, jeans utilitarios y calzado urbano diseñado para destacar.</p>
+                        <div class="hero-buttons">
+                            <button class="btn btn-primary btn-lg" onclick="document.getElementById('catalog-section').scrollIntoView({behavior: 'smooth'})">
+                                Explorar Colección
+                            </button>
+                            <button class="btn btn-outline-white btn-lg" data-navigate="tracking">
+                                Rastrear un Pedido
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Catalog Section -->
+            <div class="container catalog-layout" id="catalog-section">
+                <!-- Filter Bar & Category Pills -->
+                <div class="catalog-filters-bar">
+                    <div class="category-pills-wrap" id="category-pills" role="tablist" aria-label="Categorías de prendas">
+                        <!-- Loaded dynamically via products.js -->
+                    </div>
+
+                    <div class="catalog-sort-wrap">
+                        <label for="sort-select" class="sort-label">Ordenar:</label>
+                        <select id="sort-select" class="form-select sort-select" aria-label="Ordenar productos">
+                            <option value="id_desc">Más recientes</option>
+                            <option value="price_asc">Precio: Menor a Mayor</option>
+                            <option value="price_desc">Precio: Mayor a Menor</option>
+                            <option value="rating">Mejor valorados</option>
+                            <option value="name">Nombre A-Z</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- Products Count & Info -->
+                <div class="products-header-row">
+                    <div class="products-count-text" id="products-count-info">
+                        Cargando prendas...
+                    </div>
+                </div>
+
+                <!-- Products Grid -->
+                <div class="products-grid" id="products-grid" aria-live="polite">
+                    <!-- Loaded dynamically via products.js -->
+                </div>
+
+                <!-- Server-Side Pagination -->
+                <div class="catalog-pagination" id="catalog-pagination">
+                    <!-- Rendered dynamically -->
+                </div>
+            </div>
+        </section>
+
+        <!-- ============================================== -->
+        <!-- VIEW: ORDER TRACKING                           -->
+        <!-- ============================================== -->
+        <section class="app-view d-none" id="view-tracking">
+            <div class="container tracking-page-layout">
+                <div class="page-title-wrap">
+                    <h2>Rastreo de Paquetes en Tiempo Real</h2>
+                    <p class="text-muted">Ingresa tu número de guía para monitorear el progreso de tu entrega o calificar tus prendas.</p>
+                </div>
+
+                <!-- Search Tracking Input -->
+                <div class="tracking-search-card">
+                    <form class="tracking-search-form" onsubmit="return false;">
+                        <input type="text" 
+                               id="tracking-search-input" 
+                               class="form-control tracking-input" 
+                               placeholder="Ej: FS-TRACK-20260826-12345 o FS-TRACK-DEMO-ENTREGADO" 
+                               aria-label="Código de rastreo">
+                        <button type="button" class="btn btn-primary" id="btn-search-tracking">
+                            Buscar Guía
+                        </button>
+                    </form>
+                    <div class="tracking-demo-tags">
+                        <span>Guía de prueba de ejemplo:</span>
+                        <button type="button" class="btn-demo-tag" onclick="Tracking.loadTracking('FS-TRACK-DEMO-ENTREGADO')">FS-TRACK-DEMO-ENTREGADO</button>
+                    </div>
+                </div>
+
+                <!-- Tracking Live Result Card -->
+                <div class="tracking-result-card" id="tracking-result-card">
+                    <div class="empty-state">
+                        <div class="empty-icon-box">TRK</div>
+                        <h3>Consulta el estado de tu pedido</h3>
+                        <p>Ingresa tu número de guía arriba para ver la simulación de envío y el timeline del paquete.</p>
+                    </div>
+                </div>
+
+                <!-- User Recent Orders Section -->
+                <div class="user-recent-orders-section auth-user-only d-none">
+                    <h3>Tus Pedidos Recientes</h3>
+                    <div class="recent-orders-list" id="user-orders-list">
+                        <!-- Loaded dynamically -->
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ============================================== -->
+        <!-- VIEW: USER PROFILE & ADDRESSES                 -->
+        <!-- ============================================== -->
+        <section class="app-view d-none" id="view-profile">
+            <div class="container profile-page-layout">
+                <div class="page-title-wrap">
+                    <h2>Mi Cuenta y Direcciones de Envío</h2>
+                    <p class="text-muted">Gestiona tus datos personales y tus hasta 3 direcciones de entrega registradas.</p>
+                </div>
+
+                <div class="profile-grid">
+                    <!-- Personal Info Card -->
+                    <div class="profile-card">
+                        <h3>Datos Personales</h3>
+                        <form id="profile-form" onsubmit="return false;">
+                            <div class="form-group">
+                                <label for="profile-input-name">Nombre Completo</label>
+                                <input type="text" id="profile-input-name" class="form-control" required>
+                            </div>
+                            <div class="form-group">
+                                <label for="profile-input-email">Correo Electrónico / Usuario (No editable)</label>
+                                <input type="text" id="profile-input-email" class="form-control" readonly disabled>
+                            </div>
+                            <div class="form-group">
+                                <label for="profile-input-phone">Teléfono de Contacto</label>
+                                <input type="tel" id="profile-input-phone" class="form-control">
+                            </div>
+                            <div class="form-group">
+                                <label for="profile-input-pass">Nueva Contraseña (opcional)</label>
+                                <input type="password" id="profile-input-pass" class="form-control" placeholder="Dejar en blanco para conservar la actual">
+                            </div>
+                            <button type="button" class="btn btn-primary" id="btn-save-profile">Guardar Cambios</button>
+                        </form>
+                    </div>
+
+                    <!-- Addresses Management Card -->
+                    <div class="profile-card">
+                        <div class="profile-card-header">
+                            <div>
+                                <h3>Direcciones de Envío</h3>
+                                <small class="text-muted" id="address-count-badge">0 de 3 registradas</small>
+                            </div>
+                            <button type="button" class="btn btn-sm btn-outline" id="btn-add-new-address">
+                                + Nueva Dirección
+                            </button>
+                        </div>
+                        <div class="profile-addresses-grid" id="profile-addresses-grid">
+                            <!-- Loaded dynamically -->
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ============================================== -->
+        <!-- VIEW: ADMIN PANEL                              -->
+        <!-- ============================================== -->
+        <section class="app-view d-none" id="view-admin">
+            <div class="container admin-page-layout">
+                <div class="admin-header-row">
+                    <div>
+                        <h2>Panel de Administración (Natalia)</h2>
+                        <p class="text-muted">Control total de inventario de ropa, alta/baja/edición y estado de órdenes.</p>
+                    </div>
+                    <div class="admin-top-actions">
+                        <button class="btn btn-primary" id="btn-admin-add-product">
+                            + Dar de Alta Prenda
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Admin Tabs -->
+                <div class="admin-tabs-nav">
+                    <button class="admin-tab-btn active" id="admin-tab-products-btn">Inventario de Prendas</button>
+                    <button class="admin-tab-btn" id="admin-tab-orders-btn">Gestión de Envíos Globales</button>
+                </div>
+
+                <!-- Tab 1: Products Inventory Table -->
+                <div class="admin-tab-content" id="admin-products-view">
+                    <div class="table-responsive">
+                        <table class="table admin-table">
+                            <thead>
+                                <tr>
+                                    <th>ID</th>
+                                    <th>Prenda</th>
+                                    <th>Categoría</th>
+                                    <th>Precio</th>
+                                    <th>Stock</th>
+                                    <th>Estado</th>
+                                    <th class="text-right">Acciones</th>
+                                </tr>
+                            </thead>
+                            <tbody id="admin-products-tbody">
+                                <!-- Loaded dynamically -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Tab 2: Orders Global Management -->
+                <div class="admin-tab-content d-none" id="admin-orders-view">
+                    <div class="table-responsive">
+                        <table class="table admin-table">
+                            <thead>
+                                <tr>
+                                    <th>Guía</th>
+                                    <th>Cliente</th>
+                                    <th>Fecha</th>
+                                    <th>Artículos</th>
+                                    <th>Total</th>
+                                    <th>Estatus Actual</th>
+                                    <th>Acción</th>
+                                </tr>
+                            </thead>
+                            <tbody id="admin-orders-tbody">
+                                <!-- Loaded dynamically -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="main-footer">
+        <div class="container footer-content">
+            <div class="footer-col">
+                <div class="footer-logo">FAKESHOP.APPAREL</div>
+                <p>Tienda virtual de demostración construida con Spring Boot 3, MySQL y Vanilla CSS/JS responsivo.</p>
+            </div>
+            <div class="footer-col">
+                <h4>Navegación</h4>
+                <ul>
+                    <li><a href="#" data-navigate="catalog">Catálogo de Ropa</a></li>
+                    <li><a href="#" data-navigate="tracking">Rastreo de Envíos</a></li>
+                    <li><a href="#" data-navigate="profile">Mi Perfil</a></li>
+                </ul>
+            </div>
+            <div class="footer-col">
+                <h4>Seguridad & Pagos</h4>
+                <p>Simulador de comercio electrónico seguro con arquitectura de 3 capas y validación estricta.</p>
+                <div class="payment-badges">
+                    <span>Visa</span>
+                    <span>Mastercard</span>
+                    <span>AMEX</span>
+                </div>
+            </div>
+        </div>
+        <div class="footer-bottom">
+            <div class="container text-center">
+                <p>&copy; 2026 FakeShop Apparel Inc. Plataforma de Ropa.</p>
+            </div>
+        </div>
+    </footer>
+
+    <!-- ============================================== -->
+    <!-- MODALS & DRAWERS                               -->
+    <!-- ============================================== -->
+
+    <!-- 1. Slide-out Cart Drawer -->
+    <div class="cart-overlay" id="cart-overlay"></div>
+    <div class="cart-drawer" id="cart-drawer" role="dialog" aria-label="Carrito de compras">
+        <div class="cart-drawer-header">
+            <div class="cart-drawer-title">
+                <span>Tu Carrito</span>
+                <span class="badge badge-pill cart-count-badge">0</span>
+            </div>
+            <button class="btn-close-drawer" id="cart-close-btn" aria-label="Cerrar carrito">&times;</button>
+        </div>
+
+        <div class="cart-drawer-body" id="cart-items-container">
+            <!-- Loaded dynamically -->
+        </div>
+
+        <div class="cart-drawer-footer">
+            <div class="cart-summary-line">
+                <span>Subtotal:</span>
+                <strong id="cart-subtotal">$0.00 MXN</strong>
+            </div>
+            <div class="cart-summary-line">
+                <span>Envío:</span>
+                <strong id="cart-shipping">$0.00 MXN</strong>
+            </div>
+            <div class="cart-summary-line total-line">
+                <span>Total:</span>
+                <strong id="cart-total">$0.00 MXN</strong>
+            </div>
+            <button class="btn btn-primary btn-block btn-lg" id="btn-proceed-checkout">
+                Proceder al Pago
+            </button>
+        </div>
+    </div>
+
+    <!-- 2. Checkout Modal with 3 Addresses & Payment -->
+    <div class="modal" id="checkout-modal" role="dialog" aria-modal="true" aria-labelledby="checkout-modal-title">
+        <div class="modal-backdrop" onclick="App.closeModal('checkout-modal')"></div>
+        <div class="modal-dialog modal-lg">
+            <div class="modal-header">
+                <h3 id="checkout-modal-title">Finalizar Compra & Envío</h3>
+                <button class="modal-close" onclick="App.closeModal('checkout-modal')">&times;</button>
+            </div>
+            <div class="modal-body">
+                <!-- Step 1: Shipping Address Selection -->
+                <div class="checkout-section">
+                    <h4 class="checkout-section-title">1. Selecciona tu Dirección de Envío (Hasta 3 guardadas)</h4>
+                    <div class="checkout-addresses-list" id="checkout-addresses-list">
+                        <!-- Loaded dynamically -->
+                    </div>
+                    <div class="checkout-custom-addr-wrap">
+                        <label for="checkout-custom-address">O escribe una dirección alternativa:</label>
+                        <input type="text" id="checkout-custom-address" class="form-control" placeholder="Calle, Número, Colonia, Ciudad, C.P.">
+                    </div>
+                </div>
+
+                <!-- Step 2: Payment Details (Fake) -->
+                <div class="checkout-section">
+                    <h4 class="checkout-section-title">2. Información de Pago (Simulador)</h4>
+                    <div class="form-row">
+                        <div class="form-group col-12">
+                            <label for="checkout-cardholder">Nombre en la Tarjeta</label>
+                            <input type="text" id="checkout-cardholder" class="form-control" value="SOFIA RODRIGUEZ" required>
+                        </div>
+                        <div class="form-group col-12">
+                            <label for="checkout-cardnumber">Número de Tarjeta Fake</label>
+                            <input type="text" id="checkout-cardnumber" class="form-control" value="4242 4242 4242 4242" required>
+                        </div>
+                        <div class="form-group col-6">
+                            <label for="checkout-cardexp">Expiración (MM/AA)</label>
+                            <input type="text" id="checkout-cardexp" class="form-control" value="12/28" required>
+                        </div>
+                        <div class="form-group col-6">
+                            <label for="checkout-cardcvv">CVV</label>
+                            <input type="text" id="checkout-cardcvv" class="form-control" value="123" required>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Step 3: Order Summary -->
+                <div class="checkout-section">
+                    <h4 class="checkout-section-title">3. Resumen de tu Pedido</h4>
+                    <div id="checkout-order-summary"></div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline" onclick="App.closeModal('checkout-modal')">Cancelar</button>
+                <button type="button" class="btn btn-primary btn-lg" id="btn-confirm-order">
+                    Confirmar y Pagar
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 3. Product Detail Modal with Reviews -->
+    <div class="modal" id="product-detail-modal" role="dialog" aria-modal="true">
+        <div class="modal-backdrop" onclick="App.closeModal('product-detail-modal')"></div>
+        <div class="modal-dialog modal-xl">
+            <div class="modal-header">
+                <span class="badge badge-pill" id="modal-product-cat">Categoría</span>
+                <button class="modal-close" onclick="App.closeModal('product-detail-modal')">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div class="product-detail-layout">
+                    <div class="product-detail-image-col">
+                        <img src="" alt="" id="modal-product-img" class="modal-product-img">
+                    </div>
+                    <div class="product-detail-info-col">
+                        <h2 id="modal-product-name" class="modal-product-title">Nombre de la Prenda</h2>
+                        <div class="modal-product-price-row">
+                            <span class="modal-product-price" id="modal-product-price">$0.00 MXN</span>
+                            <span class="badge" id="modal-product-stock">Disponible</span>
+                        </div>
+                        <p class="modal-product-desc" id="modal-product-desc">Descripción...</p>
+
+                        <!-- Size selection -->
+                        <div class="variant-picker-section">
+                            <label class="variant-label">Seleccionar Talla:</label>
+                            <div class="option-chips-wrap" id="modal-sizes-container"></div>
+                        </div>
+
+                        <!-- Color selection -->
+                        <div class="variant-picker-section">
+                            <label class="variant-label">Seleccionar Color:</label>
+                            <div class="option-chips-wrap" id="modal-colors-container"></div>
+                        </div>
+
+                        <!-- Quantity and Add Button -->
+                        <div class="modal-actions-row">
+                            <div class="modal-qty-wrap">
+                                <label for="modal-qty-input">Cantidad:</label>
+                                <input type="number" id="modal-qty-input" class="form-control qty-input" value="1" min="1" max="50">
+                            </div>
+                            <button type="button" class="btn btn-primary btn-lg btn-block" id="modal-btn-add-cart">
+                                Agregar al Carrito
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Customer Reviews Section -->
+                <div class="modal-reviews-section">
+                    <h3>Opiniones de Compradores</h3>
+                    <div class="modal-reviews-list" id="modal-reviews-list">
+                        <!-- Loaded dynamically -->
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 4. Review & Rating Modal (Unlocked when ENTREGADO) -->
+    <div class="modal" id="review-modal" role="dialog" aria-modal="true">
+        <div class="modal-backdrop" onclick="App.closeModal('review-modal')"></div>
+        <div class="modal-dialog">
+            <div class="modal-header">
+                <h3>Calificar y Opinar sobre la Prenda</h3>
+                <button class="modal-close" onclick="App.closeModal('review-modal')">&times;</button>
+            </div>
+            <div class="modal-body">
+                <p id="review-modal-product-name" class="font-weight-bold text-primary">Prenda...</p>
+                <div class="review-star-picker-wrap">
+                    <label>Tu Calificación:</label>
+                    <div class="star-picker" id="review-star-picker">
+                        <button type="button" class="star-btn active" data-rating="1">★</button>
+                        <button type="button" class="star-btn active" data-rating="2">★</button>
+                        <button type="button" class="star-btn active" data-rating="3">★</button>
+                        <button type="button" class="star-btn active" data-rating="4">★</button>
+                        <button type="button" class="star-btn active" data-rating="5">★</button>
+                    </div>
+                    <span id="review-rating-label" class="rating-label-text">5 de 5 estrellas</span>
+                </div>
+
+                <div class="form-group">
+                    <label for="review-comment-input">Tu Reseña / Comentario:</label>
+                    <textarea id="review-comment-input" class="form-control" rows="4" placeholder="¿Qué tal te quedó la talla? ¿Qué opinas de la tela y los acabados?"></textarea>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline" onclick="App.closeModal('review-modal')">Cancelar</button>
+                <button type="button" class="btn btn-primary" id="btn-submit-review">Publicar Opinión</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 5. Auth Modal (Login / Register) -->
+    <div class="modal" id="auth-modal" role="dialog" aria-modal="true">
+        <div class="modal-backdrop" onclick="App.closeModal('auth-modal')"></div>
+        <div class="modal-dialog">
+            <div class="modal-header">
+                <div class="auth-tabs-nav">
+                    <button class="auth-tab-btn active" id="auth-tab-login-btn" onclick="App.openAuthModal('login')">Iniciar Sesión</button>
+                    <button class="auth-tab-btn" id="auth-tab-reg-btn" onclick="App.openAuthModal('register')">Registrarme (Cliente)</button>
+                </div>
+                <button class="modal-close" onclick="App.closeModal('auth-modal')">&times;</button>
+            </div>
+            <div class="modal-body">
+                <!-- Login Form -->
+                <form id="login-form">
+                    <div class="form-group">
+                        <label for="login-email">Usuario o Correo Electrónico</label>
+                        <input type="text" id="login-email" class="form-control" placeholder="nat o cliente@fakeshop.com" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="login-password">Contraseña</label>
+                        <input type="password" id="login-password" class="form-control" placeholder="Tu contraseña" required>
+                    </div>
+                    <button type="submit" class="btn btn-primary btn-block btn-lg" id="btn-submit-login">
+                        Ingresar a mi Cuenta
+                    </button>
+                </form>
+
+                <!-- Register Form -->
+                <form id="register-form" class="d-none">
+                    <div class="form-group">
+                        <label for="reg-name">Nombre Completo</label>
+                        <input type="text" id="reg-name" class="form-control" placeholder="Ej: Carlos Mendoza" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="reg-email">Correo Electrónico</label>
+                        <input type="email" id="reg-email" class="form-control" placeholder="carlos@ejemplo.com" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="reg-password">Contraseña</label>
+                        <input type="password" id="reg-password" class="form-control" minlength="6" placeholder="Mínimo 6 caracteres" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="reg-phone">Teléfono (opcional)</label>
+                        <input type="tel" id="reg-phone" class="form-control" placeholder="5512345678">
+                    </div>
+                    <p class="text-muted"><small>El registro desde la página web asigna automáticamente el rol de <strong>CLIENTE</strong>.</small></p>
+                    <button type="submit" class="btn btn-primary btn-block btn-lg" id="btn-submit-register">
+                        Crear Cuenta de Cliente
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- 6. Admin Product Modal (Alta / Modificación Dinámica) -->
+    <div class="modal" id="admin-product-modal" role="dialog" aria-modal="true">
+        <div class="modal-backdrop" onclick="App.closeModal('admin-product-modal')"></div>
+        <div class="modal-dialog modal-lg">
+            <div class="modal-header">
+                <h3 id="admin-product-modal-title">Dar de Alta Prenda de Ropa</h3>
+                <button class="modal-close" onclick="App.closeModal('admin-product-modal')">&times;</button>
+            </div>
+            <div class="modal-body">
+                <form id="admin-product-form" onsubmit="return false;">
+                    <div class="form-row">
+                        <div class="form-group col-12">
+                            <label for="prod-input-name">Nombre de la Prenda *</label>
+                            <input type="text" id="prod-input-name" class="form-control" placeholder="Ej: Sudadera Hoodie Zip Tech" required>
+                        </div>
+                        <div class="form-group col-6">
+                            <label for="prod-input-cat">Categoría *</label>
+                            <select id="prod-input-cat" class="form-select" required>
+                                <option value="Sudaderas">Sudaderas</option>
+                                <option value="Camisetas">Camisetas</option>
+                                <option value="Chaquetas">Chaquetas</option>
+                                <option value="Pantalones">Pantalones</option>
+                                <option value="Calzado">Calzado</option>
+                                <option value="Accesorios">Accesorios</option>
+                            </select>
+                        </div>
+                        <div class="form-group col-3">
+                            <label for="prod-input-price">Precio ($ MXN) *</label>
+                            <input type="number" id="prod-input-price" class="form-control" step="0.01" min="1" placeholder="899.00" required>
+                        </div>
+                        <div class="form-group col-3">
+                            <label for="prod-input-stock">Stock en Almacén *</label>
+                            <input type="number" id="prod-input-stock" class="form-control" min="0" value="20" required>
+                        </div>
+                        <div class="form-group col-6">
+                            <label for="prod-input-sizes">Tallas Disponibles (separadas por coma)</label>
+                            <input type="text" id="prod-input-sizes" class="form-control" value="XS,S,M,L,XL">
+                        </div>
+                        <div class="form-group col-6">
+                            <label for="prod-input-colors">Colores (separados por coma)</label>
+                            <input type="text" id="prod-input-colors" class="form-control" value="Negro,Blanco,Gris">
+                        </div>
+                        <div class="form-group col-12">
+                            <label for="prod-input-img">URL de Imagen (Unsplash u otra)</label>
+                            <input type="url" id="prod-input-img" class="form-control" placeholder="https://images.unsplash.com/...">
+                        </div>
+                        <div class="form-group col-12">
+                            <label for="prod-input-desc">Descripción Detallada</label>
+                            <textarea id="prod-input-desc" class="form-control" rows="3" placeholder="Detalles de confección, corte, tela..."></textarea>
+                        </div>
+                        <div class="form-group col-12">
+                            <label class="checkbox-label">
+                                <input type="checkbox" id="prod-input-active" checked>
+                                <span>Producto Activo en Catálogo</span>
+                            </label>
+                        </div>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline" onclick="App.closeModal('admin-product-modal')">Cancelar</button>
+                <button type="button" class="btn btn-primary" id="btn-admin-save-product">Guardar Prenda</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 7. Address Create Modal (3 Addresses Manager) -->
+    <div class="modal" id="address-modal" role="dialog" aria-modal="true">
+        <div class="modal-backdrop" onclick="App.closeModal('address-modal')"></div>
+        <div class="modal-dialog">
+            <div class="modal-header">
+                <h3>Agregar Dirección de Envío</h3>
+                <button class="modal-close" onclick="App.closeModal('address-modal')">&times;</button>
+            </div>
+            <div class="modal-body">
+                <form id="address-form-modal" onsubmit="return false;">
+                    <div class="form-row">
+                        <div class="form-group col-6">
+                            <label for="addr-input-alias">Alias de la Dirección *</label>
+                            <input type="text" id="addr-input-alias" class="form-control" placeholder="Ej: Casa, Trabajo, Otra" required>
+                        </div>
+                        <div class="form-group col-6">
+                            <label for="addr-input-recipient">Nombre Destinatario *</label>
+                            <input type="text" id="addr-input-recipient" class="form-control" placeholder="Nombre completo" required>
+                        </div>
+                        <div class="form-group col-12">
+                            <label for="addr-input-street">Calle y Número *</label>
+                            <input type="text" id="addr-input-street" class="form-control" placeholder="Av. Insurgentes Sur 123" required>
+                        </div>
+                        <div class="form-group col-6">
+                            <label for="addr-input-colony">Colonia</label>
+                            <input type="text" id="addr-input-colony" class="form-control" placeholder="Colonia o Barrio">
+                        </div>
+                        <div class="form-group col-6">
+                            <label for="addr-input-city">Ciudad / Municipio *</label>
+                            <input type="text" id="addr-input-city" class="form-control" placeholder="Ciudad de México" required>
+                        </div>
+                        <div class="form-group col-6">
+                            <label for="addr-input-state">Estado *</label>
+                            <input type="text" id="addr-input-state" class="form-control" placeholder="CDMX" required>
+                        </div>
+                        <div class="form-group col-6">
+                            <label for="addr-input-cp">Código Postal *</label>
+                            <input type="text" id="addr-input-cp" class="form-control" placeholder="01230" required>
+                        </div>
+                        <div class="form-group col-6">
+                            <label for="addr-input-country">País *</label>
+                            <input type="text" id="addr-input-country" class="form-control" value="México" required>
+                        </div>
+                        <div class="form-group col-6">
+                            <label for="addr-input-phone">Teléfono Destinatario</label>
+                            <input type="tel" id="addr-input-phone" class="form-control" placeholder="5512345678">
+                        </div>
+                        <div class="form-group col-12">
+                            <label class="checkbox-label">
+                                <input type="checkbox" id="addr-input-default">
+                                <span>Establecer como dirección predeterminada</span>
+                            </label>
+                        </div>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline" onclick="App.closeModal('address-modal')">Cancelar</button>
+                <button type="button" class="btn btn-primary" id="btn-save-address-modal">Guardar Dirección</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Notification Container -->
+    <div class="toast-container" id="toast-container" aria-live="assertive"></div>
+
+    <!-- Scripts -->
+    <script src="/js/api.js"></script>
+    <script src="/js/auth.js"></script>
+    <script src="/js/products.js"></script>
+    <script src="/js/cart.js"></script>
+    <script src="/js/tracking.js"></script>
+    <script src="/js/reviews.js"></script>
+    <script src="/js/admin.js"></script>
+    <script src="/js/profile.js"></script>
+    <script src="/js/app.js"></script>
+</body>
+</html>
