@@ -11,7 +11,8 @@ public class Review {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @Column(nullable = false)
+    // Si es 0 o null, significa que fue un comentario directo en el producto
+    @Column(nullable = true)
     private Long orderId;
 
     @Column(nullable = false)

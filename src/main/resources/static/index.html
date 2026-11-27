@@ -1,329 +1,362 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="es">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>FAKESHOP APPAREL | Tienda de Ropa Urbana & Streetwear</title>
-    <meta name="description" content="Fake Shop de Ropa - Colección moderna de streetwear, sudaderas, camisetas, calzado y accesorios con envíos a todo México.">
-    
-    <!-- Google Fonts -->
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-    
-    <!-- Stylesheet -->
-    <link rel="stylesheet" href="/css/style.css">
+    <!-- Aqui puedes cambiar el titulo que aparece en la pestana del navegador -->
+    <title>Bryaly Crew</title>
+
+    <!-- Bootstrap 5 CSS (aqui estan los estilos base blancos y limpios) -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+
+    <!-- Iconos oficiales de Material Design (Google Material Icons Outlined) -->
+    <link href="https://fonts.googleapis.com/icon?family=Material+Icons+Outlined" rel="stylesheet">
+
+    <!-- Hoja de estilos personalizada (colores, tarjetas, modales y diseno responsivo) -->
+    <link rel="stylesheet" href="/css/style.css?v=3">
 </head>
-<body>
+<body class="bg-white text-dark">
 
-    <!-- Top Announcement Bar -->
-    <aside class="top-announcement" aria-label="Aviso promocional">
-        <div class="container announcement-content">
-            <span><strong>ENVÍO GRATIS</strong> en todas las compras mayores a $999 MXN · Entrega express garantizada</span>
-            <div class="top-quick-auth">
-                <span class="auth-guest-only">Acceso rápido:</span>
-                <button type="button" class="btn-demo-tag btn-demo-login auth-guest-only" data-demo-type="client">Cliente Demo</button>
-                <button type="button" class="btn-demo-tag btn-demo-login auth-guest-only" data-demo-type="admin">Admin Natalia (nat)</button>
-            </div>
-        </div>
-    </aside>
+    <!-- ======================================================================= -->
+    <!-- BARRA DE NAVEGACION SUPERIOR (HEADER)                                   -->
+    <!-- Aqui puedes cambiar el nombre de la tienda y los botones del menu       -->
+    <!-- ======================================================================= -->
+    <header class="main-header bg-white border-bottom sticky-top" id="main-header">
+        <div class="container py-2">
+            <div class="d-flex flex-wrap align-items-center justify-content-between gap-3">
+                <!-- Logo / Nombre de la tienda -->
+                <a href="/" class="navbar-brand d-flex align-items-center gap-2 text-decoration-none text-dark fw-bold fs-5" data-navigate="catalog" id="brand-logo-link">
+                    <span class="material-icons-outlined text-dark">checkroom</span>
+                    <span>Bryaly Crew</span>
+                </a>
 
-    <!-- Main Navigation Header -->
-    <header class="main-header" id="main-header">
-        <div class="container header-container">
-            <!-- Brand Logo -->
-            <a href="/" class="brand-logo" data-navigate="catalog" id="brand-logo-link">
-                <span class="logo-mark">FS</span>
-                <span class="logo-text">FAKESHOP<span class="logo-accent">.APPAREL</span></span>
-            </a>
-
-            <!-- Search Bar with Instant Clear -->
-            <div class="header-search-wrap">
-                <form class="search-form" id="header-search-form" onsubmit="return false;" role="search">
-                    <svg class="search-svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
-                    <input type="text" 
-                           id="search-input" 
-                           class="search-input" 
-                           placeholder="Buscar prendas, sudaderas, chaquetas, pantalones..." 
-                           autocomplete="off"
-                           aria-label="Buscar productos">
-                    <button type="button" id="clear-search-btn" class="clear-search-btn" title="Limpiar búsqueda" style="display: none;">&times;</button>
-                    <button type="button" id="search-btn" class="btn btn-search" id="btn-search-submit">Buscar</button>
-                </form>
-            </div>
-
-            <!-- Navigation Actions -->
-            <nav class="header-actions" aria-label="Navegación principal">
-                <button class="nav-btn" data-navigate="catalog" id="nav-btn-catalog" title="Ver Catálogo">
-                    <span class="nav-btn-label">Catálogo</span>
-                </button>
-
-                <button class="nav-btn" data-navigate="tracking" id="nav-btn-tracking" title="Rastrear Paquete">
-                    <span class="nav-btn-label">Rastreo de Envíos</span>
-                </button>
-
-                <!-- Admin Link (Only for ROLE_ADMIN) -->
-                <button class="nav-btn auth-admin-only d-none" data-navigate="admin" id="nav-btn-admin" title="Panel de Administración">
-                    <span class="nav-btn-label">Panel Admin</span>
-                </button>
-
-                <!-- Cart Button with Count Badge -->
-                <button class="nav-btn cart-btn-toggle" id="cart-toggle-btn" title="Ver Carrito de Compras" aria-label="Carrito de compras">
-                    <span class="nav-btn-label">Carrito</span>
-                    <span class="cart-count-badge" id="cart-badge-count" style="display: none;">0</span>
-                </button>
-
-                <!-- Guest Auth Trigger -->
-                <button class="btn btn-primary btn-sm auth-guest-only" onclick="App.openAuthModal('login')" id="btn-open-login">
-                    Iniciar Sesión
-                </button>
-
-                <!-- User Profile Dropdown / Trigger -->
-                <div class="user-menu-wrap auth-user-only d-none">
-                    <button class="user-menu-btn" id="user-menu-btn" data-navigate="profile" title="Mi Cuenta">
-                        <div class="user-avatar-initial" id="nav-user-initial">U</div>
-                        <div class="user-info-text">
-                            <span class="user-name" id="nav-user-name">Usuario</span>
-                            <span class="badge badge-client" id="nav-user-role">CLIENTE</span>
-                        </div>
-                    </button>
-                    <button class="btn-icon-logout" onclick="Auth.logout()" title="Cerrar Sesión" id="btn-nav-logout">
-                        Salir
-                    </button>
+                <!-- Buscador del catalogo -->
+                <div class="header-search-wrap flex-grow-1">
+                    <form class="input-group" id="header-search-form" onsubmit="return false;" role="search">
+                        <span class="input-group-text bg-white border-end-0 text-muted">
+                            <span class="material-icons-outlined fs-5">search</span>
+                        </span>
+                        <input type="text"
+                               id="search-input"
+                               class="form-control border-start-0"
+                               placeholder="Buscar sudaderas, camisetas, pantalones..."
+                               autocomplete="off"
+                               aria-label="Buscar productos">
+                        <button type="button" id="clear-search-btn" class="btn btn-outline-secondary" title="Limpiar busqueda" style="display: none;">
+                            <span class="material-icons-outlined fs-6">close</span>
+                        </button>
+                        <button type="button" id="search-btn" class="btn btn-dark">Buscar</button>
+                    </form>
                 </div>
-            </nav>
+
+                <!-- Botones de navegacion principal -->
+                <nav class="d-flex align-items-center gap-2 flex-wrap" aria-label="Navegacion principal">
+                    <button class="btn btn-outline-secondary btn-sm d-inline-flex align-items-center gap-1 nav-btn" data-navigate="catalog" id="nav-btn-catalog">
+                        <span class="material-icons-outlined fs-6">storefront</span>
+                        <span class="nav-btn-label">Catalogo</span>
+                    </button>
+
+                    <button class="btn btn-outline-secondary btn-sm d-inline-flex align-items-center gap-1 nav-btn" data-navigate="tracking" id="nav-btn-tracking">
+                        <span class="material-icons-outlined fs-6">local_shipping</span>
+                        <span class="nav-btn-label">Mis Compras</span>
+                    </button>
+
+                    <!-- Boton del Panel de Administrador (solo visible si el usuario es ROLE_ADMIN) -->
+                    <button class="btn btn-outline-dark btn-sm d-inline-flex align-items-center gap-1 nav-btn auth-admin-only d-none" data-navigate="admin" id="nav-btn-admin">
+                        <span class="material-icons-outlined fs-6">inventory_2</span>
+                        <span class="nav-btn-label">Administrar</span>
+                    </button>
+
+                    <!-- Boton del Carrito (oculto para el admin, disponible para clientes e invitados) -->
+                    <button class="btn btn-outline-dark btn-sm position-relative d-inline-flex align-items-center gap-1 auth-client-or-guest" id="cart-toggle-btn" aria-label="Carrito de compras">
+                        <span class="material-icons-outlined fs-6">shopping_cart</span>
+                        <span class="nav-btn-label">Carrito</span>
+                        <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-dark cart-count-badge" id="cart-badge-count" style="display: none;">0</span>
+                    </button>
+
+                    <!-- Boton Iniciar Sesion (solo visible cuando no hay sesion iniciada) -->
+                    <button class="btn btn-dark btn-sm d-inline-flex align-items-center gap-1 auth-guest-only" onclick="App.openAuthModal('login')" id="btn-open-login">
+                        <span class="material-icons-outlined fs-6">login</span>
+                        <span>Iniciar Sesion</span>
+                    </button>
+
+                    <!-- Menu del usuario conectado -->
+                    <div class="d-flex align-items-center gap-2 auth-user-only d-none">
+                        <button class="btn btn-light border btn-sm d-inline-flex align-items-center gap-2" id="user-menu-btn" data-navigate="profile" title="Mi Cuenta">
+                            <span class="user-avatar-initial" id="nav-user-initial">U</span>
+                            <span class="d-flex flex-column text-start lh-1">
+                                <span class="fw-semibold small text-dark" id="nav-user-name">Usuario</span>
+                                <span class="badge bg-secondary mt-1" id="nav-user-role">CLIENTE</span>
+                            </span>
+                        </button>
+                        <button class="btn btn-outline-danger btn-sm d-inline-flex align-items-center" onclick="Auth.logout()" title="Cerrar Sesion" id="btn-nav-logout">
+                            <span class="material-icons-outlined fs-6">logout</span>
+                        </button>
+                    </div>
+                </nav>
+            </div>
         </div>
     </header>
 
-    <!-- Main Content Area -->
-    <main class="main-content" id="main-content">
+    <!-- ======================================================================= -->
+    <!-- CONTENIDO PRINCIPAL DE LA PAGINA                                        -->
+    <!-- ======================================================================= -->
+    <main class="main-content flex-grow-1" id="main-content">
 
-        <!-- ============================================== -->
-        <!-- VIEW: CATALOG (DEFAULT)                       -->
-        <!-- ============================================== -->
+        <!-- =================================================================== -->
+        <!-- VISTA 1: CATALOGO DE PRODUCTOS (POR DEFECTO)                        -->
+        <!-- =================================================================== -->
         <section class="app-view" id="view-catalog">
-            <!-- Hero Banner -->
-            <div class="hero-banner">
-                <div class="container hero-content">
-                    <div class="hero-text-col">
-                        <span class="hero-subtitle">Nueva Colección 2026 // Streetwear Premium</span>
-                        <h1 class="hero-title">Ropa Auténtica, Diseño Minimalista y Calidad Superior</h1>
-                        <p class="hero-desc">Descubre sudaderas oversize, chaquetas térmicas, jeans utilitarios y calzado urbano diseñado para destacar.</p>
-                        <div class="hero-buttons">
-                            <button class="btn btn-primary btn-lg" onclick="document.getElementById('catalog-section').scrollIntoView({behavior: 'smooth'})">
-                                Explorar Colección
-                            </button>
-                            <button class="btn btn-outline-white btn-lg" data-navigate="tracking">
-                                Rastrear un Pedido
-                            </button>
+            <!-- Encabezado limpio blanco del catalogo (sin degradados) -->
+            <div class="bg-white border-bottom py-4">
+                <div class="container d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-3">
+                    <div>
+                        <h1 class="h3 fw-bold mb-1 text-dark">Catalogo de Prendas</h1>
+                        <p class="text-muted mb-0">Selecciona talla, color y cantidad para agregar al carrito o consulta los comentarios de cada prenda.</p>
+                    </div>
+                    <div class="d-flex gap-2">
+                        <button class="btn btn-outline-dark btn-sm d-inline-flex align-items-center gap-1" data-navigate="tracking">
+                            <span class="material-icons-outlined fs-6">local_shipping</span>
+                            <span>Seguimiento de Pedidos</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Filtros por categoria, ordenamiento y cuadricula de productos -->
+            <div class="container py-4" id="catalog-section">
+                <div class="card border shadow-sm mb-4">
+                    <div class="card-body d-flex flex-wrap align-items-center justify-content-between gap-3 py-2 px-3">
+                        <div class="category-pills-wrap d-flex flex-wrap gap-2" id="category-pills" role="tablist" aria-label="Categorias">
+                            <!-- Se llena dinamicamente desde products.js -->
+                        </div>
+
+                        <div class="d-flex align-items-center gap-2">
+                            <label for="sort-select" class="small fw-semibold text-muted mb-0">Ordenar:</label>
+                            <select id="sort-select" class="form-select form-select-sm w-auto" aria-label="Ordenar productos">
+                                <option value="id_desc">Mas recientes</option>
+                                <option value="price_asc">Precio: menor a mayor</option>
+                                <option value="price_desc">Precio: mayor a menor</option>
+                                <option value="rating">Mejor calificados</option>
+                                <option value="name">Nombre A-Z</option>
+                            </select>
                         </div>
                     </div>
                 </div>
-            </div>
 
-            <!-- Catalog Section -->
-            <div class="container catalog-layout" id="catalog-section">
-                <!-- Filter Bar & Category Pills -->
-                <div class="catalog-filters-bar">
-                    <div class="category-pills-wrap" id="category-pills" role="tablist" aria-label="Categorías de prendas">
-                        <!-- Loaded dynamically via products.js -->
-                    </div>
-
-                    <div class="catalog-sort-wrap">
-                        <label for="sort-select" class="sort-label">Ordenar:</label>
-                        <select id="sort-select" class="form-select sort-select" aria-label="Ordenar productos">
-                            <option value="id_desc">Más recientes</option>
-                            <option value="price_asc">Precio: Menor a Mayor</option>
-                            <option value="price_desc">Precio: Mayor a Menor</option>
-                            <option value="rating">Mejor valorados</option>
-                            <option value="name">Nombre A-Z</option>
-                        </select>
-                    </div>
+                <!-- Contador de resultados -->
+                <div class="mb-3">
+                    <div class="small text-muted" id="products-count-info">Cargando productos...</div>
                 </div>
 
-                <!-- Products Count & Info -->
-                <div class="products-header-row">
-                    <div class="products-count-text" id="products-count-info">
-                        Cargando prendas...
-                    </div>
+                <!-- Cuadricula de productos Bootstrap -->
+                <div class="row row-cols-1 row-cols-sm-2 row-cols-md-3 row-cols-lg-4 g-4" id="products-grid" aria-live="polite">
+                    <!-- Las tarjetas de producto se generan en products.js -->
                 </div>
 
-                <!-- Products Grid -->
-                <div class="products-grid" id="products-grid" aria-live="polite">
-                    <!-- Loaded dynamically via products.js -->
-                </div>
-
-                <!-- Server-Side Pagination -->
-                <div class="catalog-pagination" id="catalog-pagination">
-                    <!-- Rendered dynamically -->
-                </div>
+                <!-- Paginacion -->
+                <div class="mt-4 d-flex justify-content-center" id="catalog-pagination"></div>
             </div>
         </section>
 
-        <!-- ============================================== -->
-        <!-- VIEW: ORDER TRACKING                           -->
-        <!-- ============================================== -->
+        <!-- =================================================================== -->
+        <!-- VISTA 2: MIS COMPRAS Y SEGUIMIENTO DE ENVIOS                        -->
+        <!-- =================================================================== -->
         <section class="app-view d-none" id="view-tracking">
-            <div class="container tracking-page-layout">
-                <div class="page-title-wrap">
-                    <h2>Rastreo de Paquetes en Tiempo Real</h2>
-                    <p class="text-muted">Ingresa tu número de guía para monitorear el progreso de tu entrega o calificar tus prendas.</p>
+            <div class="container py-4" style="max-width: 920px;">
+                <div class="mb-4">
+                    <!-- El titulo cambia segun si es administrador o cliente (lo hace tracking.js al cargar la vista) -->
+                    <h2 class="h3 fw-bold mb-1" id="tracking-view-title">Mis Compras y Seguimiento</h2>
+                    <p class="text-muted mb-0" id="tracking-view-subtitle">Consulta tus pedidos realizados o busca por numero de guia. Cada compra avanza de Pedido a En Transito en 2 minutos, y a Entregado en 2 minutos mas.</p>
                 </div>
 
-                <!-- Search Tracking Input -->
-                <div class="tracking-search-card">
-                    <form class="tracking-search-form" onsubmit="return false;">
-                        <input type="text" 
-                               id="tracking-search-input" 
-                               class="form-control tracking-input" 
-                               placeholder="Ej: FS-TRACK-20260826-12345 o FS-TRACK-DEMO-ENTREGADO" 
-                               aria-label="Código de rastreo">
-                        <button type="button" class="btn btn-primary" id="btn-search-tracking">
-                            Buscar Guía
-                        </button>
-                    </form>
-                    <div class="tracking-demo-tags">
-                        <span>Guía de prueba de ejemplo:</span>
-                        <button type="button" class="btn-demo-tag" onclick="Tracking.loadTracking('FS-TRACK-DEMO-ENTREGADO')">FS-TRACK-DEMO-ENTREGADO</button>
-                    </div>
-                </div>
-
-                <!-- Tracking Live Result Card -->
-                <div class="tracking-result-card" id="tracking-result-card">
-                    <div class="empty-state">
-                        <div class="empty-icon-box">TRK</div>
-                        <h3>Consulta el estado de tu pedido</h3>
-                        <p>Ingresa tu número de guía arriba para ver la simulación de envío y el timeline del paquete.</p>
-                    </div>
-                </div>
-
-                <!-- User Recent Orders Section -->
-                <div class="user-recent-orders-section auth-user-only d-none">
-                    <h3>Tus Pedidos Recientes</h3>
-                    <div class="recent-orders-list" id="user-orders-list">
-                        <!-- Loaded dynamically -->
-                    </div>
-                </div>
-            </div>
-        </section>
-
-        <!-- ============================================== -->
-        <!-- VIEW: USER PROFILE & ADDRESSES                 -->
-        <!-- ============================================== -->
-        <section class="app-view d-none" id="view-profile">
-            <div class="container profile-page-layout">
-                <div class="page-title-wrap">
-                    <h2>Mi Cuenta y Direcciones de Envío</h2>
-                    <p class="text-muted">Gestiona tus datos personales y tus hasta 3 direcciones de entrega registradas.</p>
-                </div>
-
-                <div class="profile-grid">
-                    <!-- Personal Info Card -->
-                    <div class="profile-card">
-                        <h3>Datos Personales</h3>
-                        <form id="profile-form" onsubmit="return false;">
-                            <div class="form-group">
-                                <label for="profile-input-name">Nombre Completo</label>
-                                <input type="text" id="profile-input-name" class="form-control" required>
-                            </div>
-                            <div class="form-group">
-                                <label for="profile-input-email">Correo Electrónico / Usuario (No editable)</label>
-                                <input type="text" id="profile-input-email" class="form-control" readonly disabled>
-                            </div>
-                            <div class="form-group">
-                                <label for="profile-input-phone">Teléfono de Contacto</label>
-                                <input type="tel" id="profile-input-phone" class="form-control">
-                            </div>
-                            <div class="form-group">
-                                <label for="profile-input-pass">Nueva Contraseña (opcional)</label>
-                                <input type="password" id="profile-input-pass" class="form-control" placeholder="Dejar en blanco para conservar la actual">
-                            </div>
-                            <button type="button" class="btn btn-primary" id="btn-save-profile">Guardar Cambios</button>
+                <!-- Buscador de guia -->
+                <div class="card border shadow-sm mb-4">
+                    <div class="card-body">
+                        <form class="d-flex gap-2" onsubmit="return false;">
+                            <input type="text"
+                                   id="tracking-search-input"
+                                   class="form-control"
+                                   placeholder="Ingresa tu numero de guia (ej. PED-20261126-12345)"
+                                   aria-label="Codigo de guia">
+                            <button type="button" class="btn btn-dark d-inline-flex align-items-center gap-1" id="btn-search-tracking">
+                                <span class="material-icons-outlined fs-6">search</span>
+                                <span>Buscar</span>
+                            </button>
                         </form>
                     </div>
+                </div>
 
-                    <!-- Addresses Management Card -->
-                    <div class="profile-card">
-                        <div class="profile-card-header">
-                            <div>
-                                <h3>Direcciones de Envío</h3>
-                                <small class="text-muted" id="address-count-badge">0 de 3 registradas</small>
+                <!-- Tarjeta con el estado actual del pedido seleccionado -->
+                <div class="card border shadow-sm mb-4" id="tracking-result-card">
+                    <div class="card-body text-center py-5">
+                        <span class="material-icons-outlined text-muted fs-1 mb-2">local_shipping</span>
+                        <h3 class="h5 fw-bold">Selecciona una compra o busca una guia</h3>
+                        <p class="text-muted mb-0">Aqui podras ver en tiempo real cuando pasa de Pedido a En Transito y a Entregado.</p>
+                    </div>
+                </div>
+
+                <!-- Lista de compras: para clientes muestra sus propias compras; para admin muestra TODOS los pedidos -->
+                <div class="auth-user-only d-none">
+                    <!-- El titulo cambia segun el rol (tracking.js lo ajusta) -->
+                    <h3 class="h5 fw-bold mb-3" id="orders-list-title">Historial de Compras</h3>
+                    <div id="user-orders-list"></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- =================================================================== -->
+        <!-- VISTA 3: MI PERFIL, DIRECCIONES (MAX 3) Y TARJETAS DE PAGO          -->
+        <!-- =================================================================== -->
+        <section class="app-view d-none" id="view-profile">
+            <div class="container py-4">
+                <div class="mb-4">
+                    <h2 class="h3 fw-bold mb-1">Mi Cuenta</h2>
+                    <p class="text-muted mb-0">Administra tus datos personales, direcciones de entrega y tarjetas de pago.</p>
+                </div>
+
+                <div class="row g-4">
+                    <!-- Columna 1: Datos personales -->
+                    <div class="col-12 col-lg-5">
+                        <div class="card border shadow-sm h-100">
+                            <div class="card-header bg-white fw-bold d-flex align-items-center gap-2">
+                                <span class="material-icons-outlined fs-5 text-dark">person</span>
+                                <span>Datos Personales</span>
                             </div>
-                            <button type="button" class="btn btn-sm btn-outline" id="btn-add-new-address">
-                                + Nueva Dirección
-                            </button>
+                            <div class="card-body">
+                                <form id="profile-form" onsubmit="return false;">
+                                    <div class="mb-3">
+                                        <label for="profile-input-name" class="form-label small fw-semibold">Nombre Completo</label>
+                                        <input type="text" id="profile-input-name" class="form-control" required>
+                                    </div>
+                                    <div class="mb-3">
+                                        <label for="profile-input-email" class="form-label small fw-semibold">Correo Electronico (no editable)</label>
+                                        <input type="text" id="profile-input-email" class="form-control bg-light" readonly disabled>
+                                    </div>
+                                    <div class="mb-3">
+                                        <label for="profile-input-phone" class="form-label small fw-semibold">Telefono (10 digitos)</label>
+                                        <input type="tel" id="profile-input-phone" class="form-control" maxlength="10">
+                                    </div>
+                                    <div class="mb-3">
+                                        <label for="profile-input-pass" class="form-label small fw-semibold">Nueva Contrasena (opcional)</label>
+                                        <input type="password" id="profile-input-pass" class="form-control" placeholder="Dejar vacio para mantener la actual">
+                                    </div>
+                                    <button type="button" class="btn btn-dark d-inline-flex align-items-center gap-1" id="btn-save-profile">
+                                        <span class="material-icons-outlined fs-6">save</span>
+                                        <span>Guardar Cambios</span>
+                                    </button>
+                                </form>
+                            </div>
                         </div>
-                        <div class="profile-addresses-grid" id="profile-addresses-grid">
-                            <!-- Loaded dynamically -->
+                    </div>
+
+                    <!-- Columna 2: Direcciones y Tarjetas -->
+                    <div class="col-12 col-lg-7">
+                        <!-- Card de Direcciones -->
+                        <div class="card border shadow-sm mb-4">
+                            <div class="card-header bg-white d-flex justify-content-between align-items-center">
+                                <div class="d-flex align-items-center gap-2">
+                                    <span class="material-icons-outlined fs-5 text-dark">location_on</span>
+                                    <div>
+                                        <span class="fw-bold">Direcciones de Entrega</span>
+                                        <small class="text-muted ms-2" id="address-count-badge">0 de 3</small>
+                                    </div>
+                                </div>
+                                <button type="button" class="btn btn-sm btn-outline-dark d-inline-flex align-items-center gap-1" id="btn-add-new-address">
+                                    <span class="material-icons-outlined fs-6">add</span>
+                                    <span>Agregar Direccion</span>
+                                </button>
+                            </div>
+                            <div class="card-body" id="profile-addresses-grid"></div>
+                        </div>
+
+                        <!-- Card de Tarjetas de Pago -->
+                        <div class="card border shadow-sm">
+                            <div class="card-header bg-white d-flex justify-content-between align-items-center">
+                                <div class="d-flex align-items-center gap-2">
+                                    <span class="material-icons-outlined fs-5 text-dark">credit_card</span>
+                                    <span class="fw-bold">Tarjetas de Pago Guardadas</span>
+                                </div>
+                                <button type="button" class="btn btn-sm btn-outline-dark d-inline-flex align-items-center gap-1" id="btn-add-new-card">
+                                    <span class="material-icons-outlined fs-6">add</span>
+                                    <span>Agregar Tarjeta</span>
+                                </button>
+                            </div>
+                            <div class="card-body" id="profile-cards-grid"></div>
                         </div>
                     </div>
                 </div>
             </div>
         </section>
 
-        <!-- ============================================== -->
-        <!-- VIEW: ADMIN PANEL                              -->
-        <!-- ============================================== -->
+        <!-- =================================================================== -->
+        <!-- VISTA 4: PANEL DE ADMINISTRADOR (SOLO ROLE_ADMIN)                   -->
+        <!-- =================================================================== -->
         <section class="app-view d-none" id="view-admin">
-            <div class="container admin-page-layout">
-                <div class="admin-header-row">
+            <div class="container py-4">
+                <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4">
                     <div>
-                        <h2>Panel de Administración (Natalia)</h2>
-                        <p class="text-muted">Control total de inventario de ropa, alta/baja/edición y estado de órdenes.</p>
+                        <h2 class="h3 fw-bold mb-1">Panel de Administracion</h2>
+                        <p class="text-muted mb-0">Gestion de inventario, carga de imagenes de productos y control de pedidos.</p>
                     </div>
-                    <div class="admin-top-actions">
-                        <button class="btn btn-primary" id="btn-admin-add-product">
-                            + Dar de Alta Prenda
+                    <button class="btn btn-dark d-inline-flex align-items-center gap-1" id="btn-admin-add-product">
+                        <span class="material-icons-outlined fs-6">add</span>
+                        <span>Agregar Producto</span>
+                    </button>
+                </div>
+
+                <!-- Pestanas del Panel Admin -->
+                <ul class="nav nav-tabs mb-3">
+                    <li class="nav-item">
+                        <button class="nav-link active d-inline-flex align-items-center gap-1" id="admin-tab-products-btn">
+                            <span class="material-icons-outlined fs-6">inventory_2</span>
+                            <span>Inventario de Productos</span>
                         </button>
-                    </div>
-                </div>
+                    </li>
+                    <li class="nav-item">
+                        <button class="nav-link d-inline-flex align-items-center gap-1" id="admin-tab-orders-btn">
+                            <span class="material-icons-outlined fs-6">local_shipping</span>
+                            <span>Pedidos de Clientes</span>
+                        </button>
+                    </li>
+                </ul>
 
-                <!-- Admin Tabs -->
-                <div class="admin-tabs-nav">
-                    <button class="admin-tab-btn active" id="admin-tab-products-btn">Inventario de Prendas</button>
-                    <button class="admin-tab-btn" id="admin-tab-orders-btn">Gestión de Envíos Globales</button>
-                </div>
-
-                <!-- Tab 1: Products Inventory Table -->
-                <div class="admin-tab-content" id="admin-products-view">
+                <!-- Tabla de Productos -->
+                <div class="card border shadow-sm" id="admin-products-view">
                     <div class="table-responsive">
-                        <table class="table admin-table">
-                            <thead>
+                        <table class="table table-hover align-middle mb-0">
+                            <thead class="table-light">
                                 <tr>
                                     <th>ID</th>
-                                    <th>Prenda</th>
-                                    <th>Categoría</th>
+                                    <th>Producto</th>
+                                    <th>Categoria</th>
                                     <th>Precio</th>
                                     <th>Stock</th>
                                     <th>Estado</th>
-                                    <th class="text-right">Acciones</th>
+                                    <th class="text-end">Acciones</th>
                                 </tr>
                             </thead>
-                            <tbody id="admin-products-tbody">
-                                <!-- Loaded dynamically -->
-                            </tbody>
+                            <tbody id="admin-products-tbody"></tbody>
                         </table>
                     </div>
                 </div>
 
-                <!-- Tab 2: Orders Global Management -->
-                <div class="admin-tab-content d-none" id="admin-orders-view">
+                <!-- Tabla de Pedidos -->
+                <div class="card border shadow-sm d-none" id="admin-orders-view">
                     <div class="table-responsive">
-                        <table class="table admin-table">
-                            <thead>
+                        <table class="table table-hover align-middle mb-0">
+                            <thead class="table-light">
                                 <tr>
-                                    <th>Guía</th>
+                                    <th>Guia</th>
                                     <th>Cliente</th>
                                     <th>Fecha</th>
-                                    <th>Artículos</th>
+                                    <th>Articulos</th>
                                     <th>Total</th>
-                                    <th>Estatus Actual</th>
-                                    <th>Acción</th>
+                                    <th>Estatus</th>
+                                    <th>Accion</th>
                                 </tr>
                             </thead>
-                            <tbody id="admin-orders-tbody">
-                                <!-- Loaded dynamically -->
-                            </tbody>
+                            <tbody id="admin-orders-tbody"></tbody>
                         </table>
                     </div>
                 </div>
@@ -332,421 +365,585 @@
 
     </main>
 
-    <!-- Footer -->
-    <footer class="main-footer">
-        <div class="container footer-content">
-            <div class="footer-col">
-                <div class="footer-logo">FAKESHOP.APPAREL</div>
-                <p>Tienda virtual de demostración construida con Spring Boot 3, MySQL y Vanilla CSS/JS responsivo.</p>
-            </div>
-            <div class="footer-col">
-                <h4>Navegación</h4>
-                <ul>
-                    <li><a href="#" data-navigate="catalog">Catálogo de Ropa</a></li>
-                    <li><a href="#" data-navigate="tracking">Rastreo de Envíos</a></li>
-                    <li><a href="#" data-navigate="profile">Mi Perfil</a></li>
-                </ul>
-            </div>
-            <div class="footer-col">
-                <h4>Seguridad & Pagos</h4>
-                <p>Simulador de comercio electrónico seguro con arquitectura de 3 capas y validación estricta.</p>
-                <div class="payment-badges">
-                    <span>Visa</span>
-                    <span>Mastercard</span>
-                    <span>AMEX</span>
-                </div>
-            </div>
-        </div>
-        <div class="footer-bottom">
-            <div class="container text-center">
-                <p>&copy; 2026 FakeShop Apparel Inc. Plataforma de Ropa.</p>
+    <!-- ======================================================================= -->
+    <!-- PIE DE PAGINA MINIMALISTA Y LIMPIO                                      -->
+    <!-- ======================================================================= -->
+    <footer class="bg-white border-top py-3 mt-auto">
+        <div class="container d-flex flex-wrap justify-content-between align-items-center gap-2 small text-muted">
+            <span>Bryaly Crew</span>
+            <div class="d-flex gap-3">
+                <a href="#" class="text-decoration-none text-muted" data-navigate="catalog">Catalogo</a>
+                <a href="#" class="text-decoration-none text-muted" data-navigate="tracking">Mis Compras</a>
+                <a href="#" class="text-decoration-none text-muted" data-navigate="profile">Mi Cuenta</a>
             </div>
         </div>
     </footer>
 
-    <!-- ============================================== -->
-    <!-- MODALS & DRAWERS                               -->
-    <!-- ============================================== -->
-
-    <!-- 1. Slide-out Cart Drawer -->
+    <!-- ======================================================================= -->
+    <!-- PANEL LATERAL DEL CARRITO DE COMPRAS                                    -->
+    <!-- ======================================================================= -->
     <div class="cart-overlay" id="cart-overlay"></div>
-    <div class="cart-drawer" id="cart-drawer" role="dialog" aria-label="Carrito de compras">
-        <div class="cart-drawer-header">
-            <div class="cart-drawer-title">
-                <span>Tu Carrito</span>
-                <span class="badge badge-pill cart-count-badge">0</span>
+    <div class="cart-drawer bg-white border-start" id="cart-drawer" role="dialog" aria-label="Carrito de compras">
+        <div class="d-flex align-items-center justify-content-between p-3 border-bottom">
+            <div class="d-flex align-items-center gap-2 fw-bold fs-5">
+                <span class="material-icons-outlined">shopping_cart</span>
+                <span>Carrito</span>
+                <span class="badge rounded-pill bg-dark cart-count-badge">0</span>
             </div>
-            <button class="btn-close-drawer" id="cart-close-btn" aria-label="Cerrar carrito">&times;</button>
+            <button class="btn btn-sm btn-outline-secondary" id="cart-close-btn" aria-label="Cerrar carrito">
+                <span class="material-icons-outlined fs-6">close</span>
+            </button>
         </div>
 
-        <div class="cart-drawer-body" id="cart-items-container">
-            <!-- Loaded dynamically -->
-        </div>
+        <div class="cart-drawer-body p-3" id="cart-items-container"></div>
 
-        <div class="cart-drawer-footer">
-            <div class="cart-summary-line">
-                <span>Subtotal:</span>
+        <div class="p-3 border-top bg-light">
+            <div class="d-flex justify-content-between small mb-1">
+                <span class="text-muted">Subtotal:</span>
                 <strong id="cart-subtotal">$0.00 MXN</strong>
             </div>
-            <div class="cart-summary-line">
-                <span>Envío:</span>
+            <div class="d-flex justify-content-between small mb-2">
+                <span class="text-muted">Envio:</span>
                 <strong id="cart-shipping">$0.00 MXN</strong>
             </div>
-            <div class="cart-summary-line total-line">
+            <div class="d-flex justify-content-between fs-6 fw-bold border-top pt-2 mb-3">
                 <span>Total:</span>
                 <strong id="cart-total">$0.00 MXN</strong>
             </div>
-            <button class="btn btn-primary btn-block btn-lg" id="btn-proceed-checkout">
-                Proceder al Pago
+            <button class="btn btn-dark w-100" id="btn-proceed-checkout">
+                Continuar al Pago
             </button>
         </div>
     </div>
 
-    <!-- 2. Checkout Modal with 3 Addresses & Payment -->
+    <!-- ======================================================================= -->
+    <!-- MODAL 1: FINALIZAR COMPRA (CHECKOUT) CON VALIDACIONES                   -->
+    <!-- ======================================================================= -->
     <div class="modal" id="checkout-modal" role="dialog" aria-modal="true" aria-labelledby="checkout-modal-title">
         <div class="modal-backdrop" onclick="App.closeModal('checkout-modal')"></div>
-        <div class="modal-dialog modal-lg">
-            <div class="modal-header">
-                <h3 id="checkout-modal-title">Finalizar Compra & Envío</h3>
-                <button class="modal-close" onclick="App.closeModal('checkout-modal')">&times;</button>
-            </div>
-            <div class="modal-body">
-                <!-- Step 1: Shipping Address Selection -->
-                <div class="checkout-section">
-                    <h4 class="checkout-section-title">1. Selecciona tu Dirección de Envío (Hasta 3 guardadas)</h4>
-                    <div class="checkout-addresses-list" id="checkout-addresses-list">
-                        <!-- Loaded dynamically -->
-                    </div>
-                    <div class="checkout-custom-addr-wrap">
-                        <label for="checkout-custom-address">O escribe una dirección alternativa:</label>
-                        <input type="text" id="checkout-custom-address" class="form-control" placeholder="Calle, Número, Colonia, Ciudad, C.P.">
-                    </div>
+        <div class="modal-dialog modal-lg modal-dialog-scrollable">
+            <div class="modal-content bg-white">
+                <div class="modal-header">
+                    <h5 class="modal-title fw-bold" id="checkout-modal-title">Finalizar Compra</h5>
+                    <button type="button" class="btn-close" onclick="App.closeModal('checkout-modal')" aria-label="Cerrar"></button>
                 </div>
+                <div class="modal-body">
+                    <!-- Paso 1: Direccion de entrega -->
+                    <div class="mb-4 pb-3 border-bottom">
+                        <h6 class="fw-bold mb-3 d-flex align-items-center gap-1">
+                            <span class="material-icons-outlined fs-5 text-dark">location_on</span>
+                            <span>1. Direccion de Entrega</span>
+                        </h6>
+                        <div class="d-grid gap-2 mb-3" id="checkout-addresses-list"></div>
 
-                <!-- Step 2: Payment Details (Fake) -->
-                <div class="checkout-section">
-                    <h4 class="checkout-section-title">2. Información de Pago (Simulador)</h4>
-                    <div class="form-row">
-                        <div class="form-group col-12">
-                            <label for="checkout-cardholder">Nombre en la Tarjeta</label>
-                            <input type="text" id="checkout-cardholder" class="form-control" value="SOFIA RODRIGUEZ" required>
+                        <div class="form-check mb-2">
+                            <input class="form-check-input" type="radio" name="checkout-address" id="checkout-addr-new-radio" value="new" onchange="Cart.onAddressRadioChange(this)">
+                            <label class="form-check-label fw-semibold" for="checkout-addr-new-radio">
+                                Ingresar una direccion nueva para este pedido
+                            </label>
                         </div>
-                        <div class="form-group col-12">
-                            <label for="checkout-cardnumber">Número de Tarjeta Fake</label>
-                            <input type="text" id="checkout-cardnumber" class="form-control" value="4242 4242 4242 4242" required>
-                        </div>
-                        <div class="form-group col-6">
-                            <label for="checkout-cardexp">Expiración (MM/AA)</label>
-                            <input type="text" id="checkout-cardexp" class="form-control" value="12/28" required>
-                        </div>
-                        <div class="form-group col-6">
-                            <label for="checkout-cardcvv">CVV</label>
-                            <input type="text" id="checkout-cardcvv" class="form-control" value="123" required>
+
+                        <!-- Formulario de nueva direccion validado (calle, numero, CP, telefono) -->
+                        <div id="checkout-new-address-fields" class="border rounded p-3 bg-light d-none">
+                            <div class="row g-2">
+                                <div class="col-md-6">
+                                    <label class="form-label small fw-semibold">Destinatario *</label>
+                                    <input type="text" id="checkout-addr-recipient" class="form-control form-control-sm" placeholder="Nombre completo">
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label small fw-semibold">Telefono de contacto (10 digitos) *</label>
+                                    <input type="tel" id="checkout-addr-phone" class="form-control form-control-sm" maxlength="10" placeholder="5512345678">
+                                </div>
+                                <div class="col-md-8">
+                                    <label class="form-label small fw-semibold">Calle *</label>
+                                    <input type="text" id="checkout-addr-street" class="form-control form-control-sm" placeholder="Ej. Av. Reforma">
+                                </div>
+                                <div class="col-md-4">
+                                    <label class="form-label small fw-semibold">Numero *</label>
+                                    <input type="text" id="checkout-addr-number" class="form-control form-control-sm" placeholder="Ej. 120 Int 4">
+                                </div>
+                                <div class="col-md-4">
+                                    <label class="form-label small fw-semibold">Colonia</label>
+                                    <input type="text" id="checkout-addr-colony" class="form-control form-control-sm" placeholder="Colonia">
+                                </div>
+                                <div class="col-md-4">
+                                    <label class="form-label small fw-semibold">Ciudad *</label>
+                                    <input type="text" id="checkout-addr-city" class="form-control form-control-sm" placeholder="Ciudad">
+                                </div>
+                                <div class="col-md-4">
+                                    <label class="form-label small fw-semibold">Estado *</label>
+                                    <input type="text" id="checkout-addr-state" class="form-control form-control-sm" placeholder="Estado">
+                                </div>
+                                <div class="col-md-4">
+                                    <label class="form-label small fw-semibold">Codigo Postal (5 digitos) *</label>
+                                    <input type="text" id="checkout-addr-cp" class="form-control form-control-sm" maxlength="5" placeholder="01000">
+                                </div>
+                                <div class="col-md-8 d-flex align-items-end">
+                                    <div class="form-check">
+                                        <input class="form-check-input" type="checkbox" id="checkout-save-address">
+                                        <label class="form-check-label small" for="checkout-save-address">Guardar en mis direcciones</label>
+                                    </div>
+                                </div>
+                            </div>
                         </div>
                     </div>
-                </div>
 
-                <!-- Step 3: Order Summary -->
-                <div class="checkout-section">
-                    <h4 class="checkout-section-title">3. Resumen de tu Pedido</h4>
-                    <div id="checkout-order-summary"></div>
+                    <!-- Paso 2: Metodo de pago (tarjetas guardadas o nueva tarjeta validada) -->
+                    <div class="mb-4 pb-3 border-bottom">
+                        <h6 class="fw-bold mb-3 d-flex align-items-center gap-1">
+                            <span class="material-icons-outlined fs-5 text-dark">credit_card</span>
+                            <span>2. Tarjeta de Pago</span>
+                        </h6>
+                        <div class="d-grid gap-2 mb-3" id="checkout-cards-list"></div>
+
+                        <div class="form-check mb-2">
+                            <input class="form-check-input" type="radio" name="checkout-card" id="checkout-card-new-radio" value="new" onchange="Cart.onCardRadioChange(this)">
+                            <label class="form-check-label fw-semibold" for="checkout-card-new-radio">
+                                Pagar con una tarjeta nueva
+                            </label>
+                        </div>
+
+                        <div id="checkout-new-card-fields" class="border rounded p-3 bg-light mb-3 d-none">
+                            <div class="row g-2">
+                                <div class="col-12">
+                                    <label for="checkout-cardholder" class="form-label small fw-semibold">Nombre del Titular *</label>
+                                    <input type="text" id="checkout-cardholder" class="form-control form-control-sm" placeholder="Como aparece en la tarjeta">
+                                </div>
+                                <div class="col-md-8">
+                                    <label for="checkout-cardnumber" class="form-label small fw-semibold">Numero de Tarjeta (15 o 16 digitos) *</label>
+                                    <input type="text" id="checkout-cardnumber" class="form-control form-control-sm" maxlength="19" placeholder="4111 2222 3333 4444">
+                                </div>
+                                <div class="col-md-4">
+                                    <label for="checkout-cardexp" class="form-label small fw-semibold">Expiracion (MM/AA) *</label>
+                                    <input type="text" id="checkout-cardexp" class="form-control form-control-sm" maxlength="5" placeholder="12/28">
+                                </div>
+                                <div class="col-12">
+                                    <div class="form-check">
+                                        <input class="form-check-input" type="checkbox" id="checkout-save-card">
+                                        <label class="form-check-label small" for="checkout-save-card">Guardar tarjeta en mi cuenta</label>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- CVV de 3 digitos requerido para confirmar cualquier tarjeta -->
+                        <div class="row g-2 align-items-center">
+                            <div class="col-md-4">
+                                <label for="checkout-cardcvv" class="form-label small fw-semibold">CVV de seguridad (3 digitos) *</label>
+                                <input type="password" id="checkout-cardcvv" class="form-control form-control-sm" maxlength="3" placeholder="123" required>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Paso 3: Resumen -->
+                    <div>
+                        <h6 class="fw-bold mb-2">3. Resumen de la Compra</h6>
+                        <div id="checkout-order-summary"></div>
+                    </div>
                 </div>
-            </div>
-            <div class="modal-footer">
-                <button type="button" class="btn btn-outline" onclick="App.closeModal('checkout-modal')">Cancelar</button>
-                <button type="button" class="btn btn-primary btn-lg" id="btn-confirm-order">
-                    Confirmar y Pagar
-                </button>
+                <div class="modal-footer bg-light">
+                    <button type="button" class="btn btn-outline-secondary" onclick="App.closeModal('checkout-modal')">Cancelar</button>
+                    <button type="button" class="btn btn-dark" id="btn-confirm-order">Confirmar Compra</button>
+                </div>
             </div>
         </div>
     </div>
 
-    <!-- 3. Product Detail Modal with Reviews -->
+    <!-- ======================================================================= -->
+    <!-- MODAL 2: DETALLE DE PRODUCTO Y COMENTARIOS DE CLIENTES                  -->
+    <!-- ======================================================================= -->
     <div class="modal" id="product-detail-modal" role="dialog" aria-modal="true">
         <div class="modal-backdrop" onclick="App.closeModal('product-detail-modal')"></div>
-        <div class="modal-dialog modal-xl">
-            <div class="modal-header">
-                <span class="badge badge-pill" id="modal-product-cat">Categoría</span>
-                <button class="modal-close" onclick="App.closeModal('product-detail-modal')">&times;</button>
-            </div>
-            <div class="modal-body">
-                <div class="product-detail-layout">
-                    <div class="product-detail-image-col">
-                        <img src="" alt="" id="modal-product-img" class="modal-product-img">
-                    </div>
-                    <div class="product-detail-info-col">
-                        <h2 id="modal-product-name" class="modal-product-title">Nombre de la Prenda</h2>
-                        <div class="modal-product-price-row">
-                            <span class="modal-product-price" id="modal-product-price">$0.00 MXN</span>
-                            <span class="badge" id="modal-product-stock">Disponible</span>
-                        </div>
-                        <p class="modal-product-desc" id="modal-product-desc">Descripción...</p>
-
-                        <!-- Size selection -->
-                        <div class="variant-picker-section">
-                            <label class="variant-label">Seleccionar Talla:</label>
-                            <div class="option-chips-wrap" id="modal-sizes-container"></div>
-                        </div>
-
-                        <!-- Color selection -->
-                        <div class="variant-picker-section">
-                            <label class="variant-label">Seleccionar Color:</label>
-                            <div class="option-chips-wrap" id="modal-colors-container"></div>
-                        </div>
-
-                        <!-- Quantity and Add Button -->
-                        <div class="modal-actions-row">
-                            <div class="modal-qty-wrap">
-                                <label for="modal-qty-input">Cantidad:</label>
-                                <input type="number" id="modal-qty-input" class="form-control qty-input" value="1" min="1" max="50">
-                            </div>
-                            <button type="button" class="btn btn-primary btn-lg btn-block" id="modal-btn-add-cart">
-                                Agregar al Carrito
-                            </button>
-                        </div>
-                    </div>
+        <div class="modal-dialog modal-xl modal-dialog-scrollable">
+            <div class="modal-content bg-white">
+                <div class="modal-header">
+                    <span class="badge bg-secondary" id="modal-product-cat">Categoria</span>
+                    <button type="button" class="btn-close" onclick="App.closeModal('product-detail-modal')" aria-label="Cerrar"></button>
                 </div>
+                <div class="modal-body">
+                    <div class="row g-4 mb-4">
+                        <div class="col-md-5">
+                            <img src="/img/placeholder.svg" alt="Producto" id="modal-product-img" class="img-fluid rounded border w-100 modal-product-img">
+                        </div>
+                        <div class="col-md-7">
+                            <h2 id="modal-product-name" class="h4 fw-bold mb-2">Nombre del producto</h2>
+                            <div class="d-flex align-items-center gap-3 mb-3">
+                                <span class="fs-4 fw-bold text-dark" id="modal-product-price">$0.00 MXN</span>
+                                <span class="badge" id="modal-product-stock">Disponible</span>
+                            </div>
+                            <p class="text-muted mb-3" id="modal-product-desc">Descripcion...</p>
 
-                <!-- Customer Reviews Section -->
-                <div class="modal-reviews-section">
-                    <h3>Opiniones de Compradores</h3>
-                    <div class="modal-reviews-list" id="modal-reviews-list">
-                        <!-- Loaded dynamically -->
+                            <div class="mb-3">
+                                <label class="form-label small fw-bold">Talla:</label>
+                                <div class="d-flex flex-wrap gap-2" id="modal-sizes-container"></div>
+                            </div>
+
+                            <div class="mb-3">
+                                <label class="form-label small fw-bold">Color:</label>
+                                <div class="d-flex flex-wrap gap-2" id="modal-colors-container"></div>
+                            </div>
+
+                            <div class="d-flex align-items-end gap-3 mt-4 auth-client-or-guest" id="modal-cart-controls">
+                                <div style="width: 95px;">
+                                    <label for="modal-qty-input" class="form-label small fw-bold">Cantidad:</label>
+                                    <input type="number" id="modal-qty-input" class="form-control" value="1" min="1" max="50">
+                                </div>
+                                <button type="button" class="btn btn-dark flex-grow-1 d-inline-flex align-items-center justify-content-center gap-2" id="modal-btn-add-cart">
+                                    <span class="material-icons-outlined fs-5">add_shopping_cart</span>
+                                    <span>Agregar al Carrito</span>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Seccion de comentarios visibles para todos los usuarios -->
+                    <div class="border-top pt-4">
+                        <h3 class="h5 fw-bold mb-3 d-flex align-items-center gap-2">
+                            <span class="material-icons-outlined text-dark">comment</span>
+                            <span>Comentarios del Producto</span>
+                        </h3>
+
+                        <!-- Formulario para agregar comentario (para clientes con sesion) -->
+                        <div class="card bg-light border mb-3 d-none" id="detail-comment-form-wrap">
+                            <div class="card-body">
+                                <label class="form-label small fw-bold mb-1">Deja tu comentario y calificacion:</label>
+                                <div class="d-flex align-items-center gap-1 mb-2" id="detail-star-picker">
+                                    <button type="button" class="btn btn-sm p-0 border-0 bg-transparent star-icon-btn active" data-rating="1"><span class="material-icons-outlined">star</span></button>
+                                    <button type="button" class="btn btn-sm p-0 border-0 bg-transparent star-icon-btn active" data-rating="2"><span class="material-icons-outlined">star</span></button>
+                                    <button type="button" class="btn btn-sm p-0 border-0 bg-transparent star-icon-btn active" data-rating="3"><span class="material-icons-outlined">star</span></button>
+                                    <button type="button" class="btn btn-sm p-0 border-0 bg-transparent star-icon-btn active" data-rating="4"><span class="material-icons-outlined">star</span></button>
+                                    <button type="button" class="btn btn-sm p-0 border-0 bg-transparent star-icon-btn active" data-rating="5"><span class="material-icons-outlined">star</span></button>
+                                    <span class="small text-muted ms-2" id="detail-rating-label">5 de 5</span>
+                                </div>
+                                <div class="input-group">
+                                    <input type="text" id="detail-comment-input" class="form-control" placeholder="Escribe un comentario sobre este producto...">
+                                    <button type="button" class="btn btn-dark" id="btn-submit-detail-comment">Publicar</button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div id="detail-comment-login-hint" class="alert alert-light border small text-muted mb-3">
+                            Inicia sesion con una cuenta de cliente para publicar un comentario.
+                        </div>
+
+                        <div id="modal-reviews-list"></div>
                     </div>
                 </div>
             </div>
         </div>
     </div>
 
-    <!-- 4. Review & Rating Modal (Unlocked when ENTREGADO) -->
+    <!-- ======================================================================= -->
+    <!-- MODAL 3: CALIFICAR DESDE UN PEDIDO ENTREGADO                            -->
+    <!-- ======================================================================= -->
     <div class="modal" id="review-modal" role="dialog" aria-modal="true">
         <div class="modal-backdrop" onclick="App.closeModal('review-modal')"></div>
         <div class="modal-dialog">
-            <div class="modal-header">
-                <h3>Calificar y Opinar sobre la Prenda</h3>
-                <button class="modal-close" onclick="App.closeModal('review-modal')">&times;</button>
-            </div>
-            <div class="modal-body">
-                <p id="review-modal-product-name" class="font-weight-bold text-primary">Prenda...</p>
-                <div class="review-star-picker-wrap">
-                    <label>Tu Calificación:</label>
-                    <div class="star-picker" id="review-star-picker">
-                        <button type="button" class="star-btn active" data-rating="1">★</button>
-                        <button type="button" class="star-btn active" data-rating="2">★</button>
-                        <button type="button" class="star-btn active" data-rating="3">★</button>
-                        <button type="button" class="star-btn active" data-rating="4">★</button>
-                        <button type="button" class="star-btn active" data-rating="5">★</button>
+            <div class="modal-content bg-white">
+                <div class="modal-header">
+                    <h5 class="modal-title fw-bold">Calificar Prenda</h5>
+                    <button type="button" class="btn-close" onclick="App.closeModal('review-modal')" aria-label="Cerrar"></button>
+                </div>
+                <div class="modal-body">
+                    <p id="review-modal-product-name" class="fw-bold text-dark mb-2"></p>
+                    <div class="mb-3">
+                        <label class="form-label small fw-semibold d-block">Calificacion:</label>
+                        <div class="d-flex align-items-center gap-1" id="review-star-picker">
+                            <button type="button" class="btn btn-sm p-0 border-0 bg-transparent star-icon-btn active" data-rating="1"><span class="material-icons-outlined">star</span></button>
+                            <button type="button" class="btn btn-sm p-0 border-0 bg-transparent star-icon-btn active" data-rating="2"><span class="material-icons-outlined">star</span></button>
+                            <button type="button" class="btn btn-sm p-0 border-0 bg-transparent star-icon-btn active" data-rating="3"><span class="material-icons-outlined">star</span></button>
+                            <button type="button" class="btn btn-sm p-0 border-0 bg-transparent star-icon-btn active" data-rating="4"><span class="material-icons-outlined">star</span></button>
+                            <button type="button" class="btn btn-sm p-0 border-0 bg-transparent star-icon-btn active" data-rating="5"><span class="material-icons-outlined">star</span></button>
+                        </div>
+                        <small id="review-rating-label" class="text-muted">5 de 5</small>
                     </div>
-                    <span id="review-rating-label" class="rating-label-text">5 de 5 estrellas</span>
+                    <div class="mb-2">
+                        <label for="review-comment-input" class="form-label small fw-semibold">Comentario:</label>
+                        <textarea id="review-comment-input" class="form-control" rows="3" placeholder="Escribe tu opinion sobre el producto..."></textarea>
+                    </div>
                 </div>
-
-                <div class="form-group">
-                    <label for="review-comment-input">Tu Reseña / Comentario:</label>
-                    <textarea id="review-comment-input" class="form-control" rows="4" placeholder="¿Qué tal te quedó la talla? ¿Qué opinas de la tela y los acabados?"></textarea>
+                <div class="modal-footer bg-light">
+                    <button type="button" class="btn btn-outline-secondary" onclick="App.closeModal('review-modal')">Cancelar</button>
+                    <button type="button" class="btn btn-dark" id="btn-submit-review">Publicar</button>
                 </div>
-            </div>
-            <div class="modal-footer">
-                <button type="button" class="btn btn-outline" onclick="App.closeModal('review-modal')">Cancelar</button>
-                <button type="button" class="btn btn-primary" id="btn-submit-review">Publicar Opinión</button>
             </div>
         </div>
     </div>
 
-    <!-- 5. Auth Modal (Login / Register) -->
+    <!-- ======================================================================= -->
+    <!-- MODAL 4: INICIO DE SESION Y REGISTRO DE CLIENTE                         -->
+    <!-- ======================================================================= -->
     <div class="modal" id="auth-modal" role="dialog" aria-modal="true">
         <div class="modal-backdrop" onclick="App.closeModal('auth-modal')"></div>
         <div class="modal-dialog">
-            <div class="modal-header">
-                <div class="auth-tabs-nav">
-                    <button class="auth-tab-btn active" id="auth-tab-login-btn" onclick="App.openAuthModal('login')">Iniciar Sesión</button>
-                    <button class="auth-tab-btn" id="auth-tab-reg-btn" onclick="App.openAuthModal('register')">Registrarme (Cliente)</button>
+            <div class="modal-content bg-white">
+                <div class="modal-header">
+                    <ul class="nav nav-pills card-header-pills">
+                        <li class="nav-item">
+                            <button class="nav-link active py-1 px-3" id="auth-tab-login-btn" onclick="App.openAuthModal('login')">Iniciar Sesion</button>
+                        </li>
+                        <li class="nav-item">
+                            <button class="nav-link py-1 px-3" id="auth-tab-reg-btn" onclick="App.openAuthModal('register')">Registrarse</button>
+                        </li>
+                    </ul>
+                    <button type="button" class="btn-close" onclick="App.closeModal('auth-modal')" aria-label="Cerrar"></button>
                 </div>
-                <button class="modal-close" onclick="App.closeModal('auth-modal')">&times;</button>
-            </div>
-            <div class="modal-body">
-                <!-- Login Form -->
-                <form id="login-form">
-                    <div class="form-group">
-                        <label for="login-email">Usuario o Correo Electrónico</label>
-                        <input type="text" id="login-email" class="form-control" placeholder="nat o cliente@fakeshop.com" required>
-                    </div>
-                    <div class="form-group">
-                        <label for="login-password">Contraseña</label>
-                        <input type="password" id="login-password" class="form-control" placeholder="Tu contraseña" required>
-                    </div>
-                    <button type="submit" class="btn btn-primary btn-block btn-lg" id="btn-submit-login">
-                        Ingresar a mi Cuenta
-                    </button>
-                </form>
+                <div class="modal-body">
+                    <form id="login-form">
+                        <div class="mb-3">
+                            <label for="login-email" class="form-label small fw-semibold">Correo Electronico</label>
+                            <input type="text" id="login-email" class="form-control" placeholder="correo@ejemplo.com" required>
+                        </div>
+                        <div class="mb-3">
+                            <label for="login-password" class="form-label small fw-semibold">Contrasena</label>
+                            <input type="password" id="login-password" class="form-control" placeholder="Ingresa tu contrasena" required>
+                        </div>
+                        <button type="submit" class="btn btn-dark w-100" id="btn-submit-login">Entrar</button>
+                    </form>
 
-                <!-- Register Form -->
-                <form id="register-form" class="d-none">
-                    <div class="form-group">
-                        <label for="reg-name">Nombre Completo</label>
-                        <input type="text" id="reg-name" class="form-control" placeholder="Ej: Carlos Mendoza" required>
-                    </div>
-                    <div class="form-group">
-                        <label for="reg-email">Correo Electrónico</label>
-                        <input type="email" id="reg-email" class="form-control" placeholder="carlos@ejemplo.com" required>
-                    </div>
-                    <div class="form-group">
-                        <label for="reg-password">Contraseña</label>
-                        <input type="password" id="reg-password" class="form-control" minlength="6" placeholder="Mínimo 6 caracteres" required>
-                    </div>
-                    <div class="form-group">
-                        <label for="reg-phone">Teléfono (opcional)</label>
-                        <input type="tel" id="reg-phone" class="form-control" placeholder="5512345678">
-                    </div>
-                    <p class="text-muted"><small>El registro desde la página web asigna automáticamente el rol de <strong>CLIENTE</strong>.</small></p>
-                    <button type="submit" class="btn btn-primary btn-block btn-lg" id="btn-submit-register">
-                        Crear Cuenta de Cliente
-                    </button>
-                </form>
+                    <form id="register-form" class="d-none">
+                        <div class="mb-3">
+                            <label for="reg-name" class="form-label small fw-semibold">Nombre Completo *</label>
+                            <input type="text" id="reg-name" class="form-control" required>
+                        </div>
+                        <div class="mb-3">
+                            <label for="reg-email" class="form-label small fw-semibold">Correo Electronico *</label>
+                            <input type="email" id="reg-email" class="form-control" required>
+                        </div>
+                        <div class="mb-3">
+                            <label for="reg-password" class="form-label small fw-semibold">Contrasena (minimo 6 caracteres) *</label>
+                            <input type="password" id="reg-password" class="form-control" minlength="6" required>
+                        </div>
+                        <div class="mb-3">
+                            <label for="reg-phone" class="form-label small fw-semibold">Telefono (10 digitos)</label>
+                            <input type="tel" id="reg-phone" class="form-control" maxlength="10">
+                        </div>
+                        <button type="submit" class="btn btn-dark w-100" id="btn-submit-register">Crear Cuenta de Cliente</button>
+                    </form>
+                </div>
             </div>
         </div>
     </div>
 
-    <!-- 6. Admin Product Modal (Alta / Modificación Dinámica) -->
+    <!-- ======================================================================= -->
+    <!-- MODAL 5: ALTA Y EDICION DE PRODUCTO CON CARGA DE IMAGEN (SOLO ADMIN)    -->
+    <!-- ======================================================================= -->
     <div class="modal" id="admin-product-modal" role="dialog" aria-modal="true">
         <div class="modal-backdrop" onclick="App.closeModal('admin-product-modal')"></div>
-        <div class="modal-dialog modal-lg">
-            <div class="modal-header">
-                <h3 id="admin-product-modal-title">Dar de Alta Prenda de Ropa</h3>
-                <button class="modal-close" onclick="App.closeModal('admin-product-modal')">&times;</button>
-            </div>
-            <div class="modal-body">
-                <form id="admin-product-form" onsubmit="return false;">
-                    <div class="form-row">
-                        <div class="form-group col-12">
-                            <label for="prod-input-name">Nombre de la Prenda *</label>
-                            <input type="text" id="prod-input-name" class="form-control" placeholder="Ej: Sudadera Hoodie Zip Tech" required>
+        <div class="modal-dialog modal-lg modal-dialog-scrollable">
+            <div class="modal-content bg-white">
+                <div class="modal-header">
+                    <h5 class="modal-title fw-bold" id="admin-product-modal-title">Agregar Producto</h5>
+                    <button type="button" class="btn-close" onclick="App.closeModal('admin-product-modal')" aria-label="Cerrar"></button>
+                </div>
+                <div class="modal-body">
+                    <form id="admin-product-form" onsubmit="return false;">
+                        <div class="row g-3">
+                            <div class="col-12">
+                                <label for="prod-input-name" class="form-label small fw-semibold">Nombre del Producto *</label>
+                                <input type="text" id="prod-input-name" class="form-control" required>
+                            </div>
+                            <div class="col-md-6">
+                                <label for="prod-input-cat" class="form-label small fw-semibold">Categoria *</label>
+                                <select id="prod-input-cat" class="form-select" required>
+                                    <option value="Sudaderas">Sudaderas</option>
+                                    <option value="Camisetas">Camisetas</option>
+                                    <option value="Chaquetas">Chaquetas</option>
+                                    <option value="Pantalones">Pantalones</option>
+                                    <option value="Calzado">Calzado</option>
+                                    <option value="Accesorios">Accesorios</option>
+                                </select>
+                            </div>
+                            <div class="col-md-3">
+                                <label for="prod-input-price" class="form-label small fw-semibold">Precio ($ MXN) *</label>
+                                <input type="number" id="prod-input-price" class="form-control" step="0.01" min="1" required>
+                            </div>
+                            <div class="col-md-3">
+                                <label for="prod-input-stock" class="form-label small fw-semibold">Stock *</label>
+                                <input type="number" id="prod-input-stock" class="form-control" min="0" value="20" required>
+                            </div>
+                            <div class="col-md-6">
+                                <label for="prod-input-sizes" class="form-label small fw-semibold">Tallas (separadas por coma)</label>
+                                <input type="text" id="prod-input-sizes" class="form-control" value="XS,S,M,L,XL">
+                            </div>
+                            <div class="col-md-6">
+                                <label for="prod-input-colors" class="form-label small fw-semibold">Colores (separados por coma)</label>
+                                <input type="text" id="prod-input-colors" class="form-control" value="Negro,Blanco,Gris">
+                            </div>
+
+                            <!-- Carga de imagen desde el equipo del usuario + vista previa -->
+                            <div class="col-12">
+                                <label class="form-label small fw-semibold">Imagen del Producto (cargar archivo desde tu equipo o modificar ruta)</label>
+                                <div class="border rounded p-3 bg-light">
+                                    <div class="row g-3 align-items-center">
+                                        <div class="col-auto">
+                                            <img src="/img/placeholder.svg" alt="Vista previa" id="prod-img-preview" class="rounded border bg-white" style="width: 90px; height: 90px; object-fit: cover;">
+                                        </div>
+                                        <div class="col">
+                                            <input type="file" id="prod-input-file" class="form-control form-control-sm mb-2" accept="image/*">
+                                            <input type="text" id="prod-input-img" class="form-control form-control-sm" placeholder="/uploads/products/... o URL de imagen">
+                                            <small class="text-muted">Al seleccionar una imagen de tu computadora se subira automaticamente al servidor.</small>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="col-12">
+                                <label for="prod-input-desc" class="form-label small fw-semibold">Descripcion</label>
+                                <textarea id="prod-input-desc" class="form-control" rows="3"></textarea>
+                            </div>
+                            <div class="col-12">
+                                <div class="form-check">
+                                    <input class="form-check-input" type="checkbox" id="prod-input-active" checked>
+                                    <label class="form-check-label small" for="prod-input-active">Producto activo en catalogo</label>
+                                </div>
+                            </div>
                         </div>
-                        <div class="form-group col-6">
-                            <label for="prod-input-cat">Categoría *</label>
-                            <select id="prod-input-cat" class="form-select" required>
-                                <option value="Sudaderas">Sudaderas</option>
-                                <option value="Camisetas">Camisetas</option>
-                                <option value="Chaquetas">Chaquetas</option>
-                                <option value="Pantalones">Pantalones</option>
-                                <option value="Calzado">Calzado</option>
-                                <option value="Accesorios">Accesorios</option>
-                            </select>
-                        </div>
-                        <div class="form-group col-3">
-                            <label for="prod-input-price">Precio ($ MXN) *</label>
-                            <input type="number" id="prod-input-price" class="form-control" step="0.01" min="1" placeholder="899.00" required>
-                        </div>
-                        <div class="form-group col-3">
-                            <label for="prod-input-stock">Stock en Almacén *</label>
-                            <input type="number" id="prod-input-stock" class="form-control" min="0" value="20" required>
-                        </div>
-                        <div class="form-group col-6">
-                            <label for="prod-input-sizes">Tallas Disponibles (separadas por coma)</label>
-                            <input type="text" id="prod-input-sizes" class="form-control" value="XS,S,M,L,XL">
-                        </div>
-                        <div class="form-group col-6">
-                            <label for="prod-input-colors">Colores (separados por coma)</label>
-                            <input type="text" id="prod-input-colors" class="form-control" value="Negro,Blanco,Gris">
-                        </div>
-                        <div class="form-group col-12">
-                            <label for="prod-input-img">URL de Imagen (Unsplash u otra)</label>
-                            <input type="url" id="prod-input-img" class="form-control" placeholder="https://images.unsplash.com/...">
-                        </div>
-                        <div class="form-group col-12">
-                            <label for="prod-input-desc">Descripción Detallada</label>
-                            <textarea id="prod-input-desc" class="form-control" rows="3" placeholder="Detalles de confección, corte, tela..."></textarea>
-                        </div>
-                        <div class="form-group col-12">
-                            <label class="checkbox-label">
-                                <input type="checkbox" id="prod-input-active" checked>
-                                <span>Producto Activo en Catálogo</span>
-                            </label>
-                        </div>
-                    </div>
-                </form>
-            </div>
-            <div class="modal-footer">
-                <button type="button" class="btn btn-outline" onclick="App.closeModal('admin-product-modal')">Cancelar</button>
-                <button type="button" class="btn btn-primary" id="btn-admin-save-product">Guardar Prenda</button>
+                    </form>
+                </div>
+                <div class="modal-footer bg-light">
+                    <button type="button" class="btn btn-outline-secondary" onclick="App.closeModal('admin-product-modal')">Cancelar</button>
+                    <button type="button" class="btn btn-dark" id="btn-admin-save-product">Guardar Producto</button>
+                </div>
             </div>
         </div>
     </div>
 
-    <!-- 7. Address Create Modal (3 Addresses Manager) -->
+    <!-- ======================================================================= -->
+    <!-- MODAL 6: AGREGAR DIRECCION DE ENTREGA VALIDADA                          -->
+    <!-- ======================================================================= -->
     <div class="modal" id="address-modal" role="dialog" aria-modal="true">
         <div class="modal-backdrop" onclick="App.closeModal('address-modal')"></div>
         <div class="modal-dialog">
-            <div class="modal-header">
-                <h3>Agregar Dirección de Envío</h3>
-                <button class="modal-close" onclick="App.closeModal('address-modal')">&times;</button>
-            </div>
-            <div class="modal-body">
-                <form id="address-form-modal" onsubmit="return false;">
-                    <div class="form-row">
-                        <div class="form-group col-6">
-                            <label for="addr-input-alias">Alias de la Dirección *</label>
-                            <input type="text" id="addr-input-alias" class="form-control" placeholder="Ej: Casa, Trabajo, Otra" required>
+            <div class="modal-content bg-white">
+                <div class="modal-header">
+                    <h5 class="modal-title fw-bold">Nueva Direccion de Entrega</h5>
+                    <button type="button" class="btn-close" onclick="App.closeModal('address-modal')" aria-label="Cerrar"></button>
+                </div>
+                <div class="modal-body">
+                    <form id="address-form-modal" onsubmit="return false;">
+                        <div class="row g-2">
+                            <div class="col-6">
+                                <label for="addr-input-alias" class="form-label small fw-semibold">Alias *</label>
+                                <input type="text" id="addr-input-alias" class="form-control form-control-sm" placeholder="Casa, Trabajo" required>
+                            </div>
+                            <div class="col-6">
+                                <label for="addr-input-recipient" class="form-label small fw-semibold">Destinatario *</label>
+                                <input type="text" id="addr-input-recipient" class="form-control form-control-sm" required>
+                            </div>
+                            <div class="col-8">
+                                <label for="addr-input-street" class="form-label small fw-semibold">Calle *</label>
+                                <input type="text" id="addr-input-street" class="form-control form-control-sm" placeholder="Av. Insurgentes" required>
+                            </div>
+                            <div class="col-4">
+                                <label for="addr-input-number" class="form-label small fw-semibold">Numero *</label>
+                                <input type="text" id="addr-input-number" class="form-control form-control-sm" placeholder="123 Int 2" required>
+                            </div>
+                            <div class="col-6">
+                                <label for="addr-input-colony" class="form-label small fw-semibold">Colonia</label>
+                                <input type="text" id="addr-input-colony" class="form-control form-control-sm">
+                            </div>
+                            <div class="col-6">
+                                <label for="addr-input-city" class="form-label small fw-semibold">Ciudad *</label>
+                                <input type="text" id="addr-input-city" class="form-control form-control-sm" required>
+                            </div>
+                            <div class="col-6">
+                                <label for="addr-input-state" class="form-label small fw-semibold">Estado *</label>
+                                <input type="text" id="addr-input-state" class="form-control form-control-sm" required>
+                            </div>
+                            <div class="col-6">
+                                <label for="addr-input-cp" class="form-label small fw-semibold">Codigo Postal (5 digitos) *</label>
+                                <input type="text" id="addr-input-cp" class="form-control form-control-sm" maxlength="5" placeholder="01230" required>
+                            </div>
+                            <div class="col-6">
+                                <label for="addr-input-country" class="form-label small fw-semibold">Pais *</label>
+                                <input type="text" id="addr-input-country" class="form-control form-control-sm" value="Mexico" required>
+                            </div>
+                            <div class="col-6">
+                                <label for="addr-input-phone" class="form-label small fw-semibold">Numero de Contacto (10 digitos) *</label>
+                                <input type="tel" id="addr-input-phone" class="form-control form-control-sm" maxlength="10" placeholder="5512345678" required>
+                            </div>
+                            <div class="col-12 mt-2">
+                                <div class="form-check">
+                                    <input class="form-check-input" type="checkbox" id="addr-input-default">
+                                    <label class="form-check-label small" for="addr-input-default">Marcar como predeterminada</label>
+                                </div>
+                            </div>
                         </div>
-                        <div class="form-group col-6">
-                            <label for="addr-input-recipient">Nombre Destinatario *</label>
-                            <input type="text" id="addr-input-recipient" class="form-control" placeholder="Nombre completo" required>
-                        </div>
-                        <div class="form-group col-12">
-                            <label for="addr-input-street">Calle y Número *</label>
-                            <input type="text" id="addr-input-street" class="form-control" placeholder="Av. Insurgentes Sur 123" required>
-                        </div>
-                        <div class="form-group col-6">
-                            <label for="addr-input-colony">Colonia</label>
-                            <input type="text" id="addr-input-colony" class="form-control" placeholder="Colonia o Barrio">
-                        </div>
-                        <div class="form-group col-6">
-                            <label for="addr-input-city">Ciudad / Municipio *</label>
-                            <input type="text" id="addr-input-city" class="form-control" placeholder="Ciudad de México" required>
-                        </div>
-                        <div class="form-group col-6">
-                            <label for="addr-input-state">Estado *</label>
-                            <input type="text" id="addr-input-state" class="form-control" placeholder="CDMX" required>
-                        </div>
-                        <div class="form-group col-6">
-                            <label for="addr-input-cp">Código Postal *</label>
-                            <input type="text" id="addr-input-cp" class="form-control" placeholder="01230" required>
-                        </div>
-                        <div class="form-group col-6">
-                            <label for="addr-input-country">País *</label>
-                            <input type="text" id="addr-input-country" class="form-control" value="México" required>
-                        </div>
-                        <div class="form-group col-6">
-                            <label for="addr-input-phone">Teléfono Destinatario</label>
-                            <input type="tel" id="addr-input-phone" class="form-control" placeholder="5512345678">
-                        </div>
-                        <div class="form-group col-12">
-                            <label class="checkbox-label">
-                                <input type="checkbox" id="addr-input-default">
-                                <span>Establecer como dirección predeterminada</span>
-                            </label>
-                        </div>
-                    </div>
-                </form>
-            </div>
-            <div class="modal-footer">
-                <button type="button" class="btn btn-outline" onclick="App.closeModal('address-modal')">Cancelar</button>
-                <button type="button" class="btn btn-primary" id="btn-save-address-modal">Guardar Dirección</button>
+                    </form>
+                </div>
+                <div class="modal-footer bg-light">
+                    <button type="button" class="btn btn-outline-secondary" onclick="App.closeModal('address-modal')">Cancelar</button>
+                    <button type="button" class="btn btn-dark" id="btn-save-address-modal">Guardar Direccion</button>
+                </div>
             </div>
         </div>
     </div>
 
-    <!-- Toast Notification Container -->
-    <div class="toast-container" id="toast-container" aria-live="assertive"></div>
+    <!-- ======================================================================= -->
+    <!-- MODAL 7: AGREGAR TARJETA DE PAGO VALIDADA                               -->
+    <!-- ======================================================================= -->
+    <div class="modal" id="card-modal" role="dialog" aria-modal="true">
+        <div class="modal-backdrop" onclick="App.closeModal('card-modal')"></div>
+        <div class="modal-dialog">
+            <div class="modal-content bg-white">
+                <div class="modal-header">
+                    <h5 class="modal-title fw-bold">Agregar Tarjeta de Pago</h5>
+                    <button type="button" class="btn-close" onclick="App.closeModal('card-modal')" aria-label="Cerrar"></button>
+                </div>
+                <div class="modal-body">
+                    <form id="card-form-modal" onsubmit="return false;">
+                        <div class="mb-3">
+                            <label for="card-input-holder" class="form-label small fw-semibold">Nombre del Titular *</label>
+                            <input type="text" id="card-input-holder" class="form-control" placeholder="Nombre como aparece en la tarjeta" required>
+                        </div>
+                        <div class="mb-3">
+                            <label for="card-input-number" class="form-label small fw-semibold">Numero de Tarjeta (15 o 16 digitos) *</label>
+                            <input type="text" id="card-input-number" class="form-control" maxlength="19" placeholder="4111 2222 3333 4444" required>
+                        </div>
+                        <div class="row g-2">
+                            <div class="col-4">
+                                <label for="card-input-month" class="form-label small fw-semibold">Mes (MM) *</label>
+                                <input type="text" id="card-input-month" class="form-control" maxlength="2" placeholder="12" required>
+                            </div>
+                            <div class="col-4">
+                                <label for="card-input-year" class="form-label small fw-semibold">Anio (AAAA) *</label>
+                                <input type="text" id="card-input-year" class="form-control" maxlength="4" placeholder="2028" required>
+                            </div>
+                            <div class="col-4">
+                                <label for="card-input-cvv" class="form-label small fw-semibold">CVV (3 digitos) *</label>
+                                <input type="password" id="card-input-cvv" class="form-control" maxlength="3" placeholder="123" required>
+                            </div>
+                        </div>
+                        <small class="text-muted d-block mt-2">La fecha de expiracion debe ser mayor al mes actual.</small>
+                    </form>
+                </div>
+                <div class="modal-footer bg-light">
+                    <button type="button" class="btn btn-outline-secondary" onclick="App.closeModal('card-modal')">Cancelar</button>
+                    <button type="button" class="btn btn-dark" id="btn-save-card-modal">Guardar Tarjeta</button>
+                </div>
+            </div>
+        </div>
+    </div>
 
-    <!-- Scripts -->
-    <script src="/js/api.js"></script>
-    <script src="/js/auth.js"></script>
-    <script src="/js/products.js"></script>
-    <script src="/js/cart.js"></script>
-    <script src="/js/tracking.js"></script>
-    <script src="/js/reviews.js"></script>
-    <script src="/js/admin.js"></script>
-    <script src="/js/profile.js"></script>
-    <script src="/js/app.js"></script>
+    <!-- Contenedor de notificaciones tipo Toast -->
+    <div class="toast-container-custom" id="toast-container" aria-live="assertive"></div>
+
+    <!-- Bootstrap 5 JS -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+
+    <!-- Modulos JS de la aplicacion -->
+    <script src="/js/api.js?v=3"></script>
+    <script src="/js/auth.js?v=5"></script>
+    <script src="/js/products.js?v=3"></script>
+    <script src="/js/cart.js?v=3"></script>
+    <script src="/js/tracking.js?v=5"></script>
+    <script src="/js/reviews.js?v=3"></script>
+    <script src="/js/admin.js?v=3"></script>
+    <script src="/js/profile.js?v=3"></script>
+    <script src="/js/app.js?v=5"></script>
 </body>
 </html>
+
+
+

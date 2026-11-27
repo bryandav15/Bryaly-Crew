@@ -1,12 +1,27 @@
-/**
- * Tracking & Shipping Simulation Module
- * Visualizes 3 states (EN_ESPERA -> ENVIADO -> ENTREGADO) with interactive stepper,
- * live polling for background cron progression, and unlocking review section when ENTREGADO.
+﻿/**
+ * Modulo de compras del usuario y seguimiento en tiempo real.
+ * Simula el flujo automatico de 2 minutos por etapa:
+ *   - Compra realizada   -> PEDIDO
+ *   - Despues de 2 min  -> EN_TRANSITO
+ *   - Despues de 2 min  -> ENTREGADO
+ *
+ * El administrador ve TODOS los pedidos de todos los clientes,
+ * cada uno con su propio contador independiente.
+ * El cliente solo ve sus propios pedidos.
  */
 const Tracking = {
     selectedTrackingNumber: null,
     currentOrder: null,
-    pollingInterval: null,
+    pollingInterval: null,         // Polling del detalle del pedido seleccionado
+    listRefreshInterval: null,     // Refresco periodico de la lista de pedidos
+    countdownInterval: null,       // Temporizador del contador de la tarjeta de detalle
+    listCountdownIntervals: [],    // Contadores individuales por tarjeta en la lista
+
+    // -----------------------------------------------------------------------
+    // Tiempo en segundos de cada transicion automatica.
+    // Debe coincidir con 'Bryaly Crew.scheduler.transition-seconds' en application.properties (120 seg)
+    // -----------------------------------------------------------------------
+    transitionSeconds: 120,
 
     init() {
         this.bindEvents();
@@ -14,8 +29,7 @@ const Tracking = {
 
     bindEvents() {
         const searchBtn = document.getElementById('btn-search-tracking');
-        const input = document.getElementById('tracking-search-input');
-        const advanceBtn = document.getElementById('btn-advance-simulation');
+        const input    = document.getElementById('tracking-search-input');
 
         if (searchBtn) {
             searchBtn.addEventListener('click', () => {
@@ -23,7 +37,7 @@ const Tracking = {
                 if (query) {
                     this.loadTracking(query);
                 } else {
-                    App.showToast('Ingresa un número de guía para rastrear', 'warning');
+                    App.showToast('Ingresa un numero de guia para buscar', 'warning');
                 }
             });
         }
@@ -37,252 +51,478 @@ const Tracking = {
                 }
             });
         }
-
-        if (advanceBtn) {
-            advanceBtn.addEventListener('click', () => this.advanceSimulation());
-        }
     },
 
+    // -----------------------------------------------------------------------
+    // Convierte estados legacy a los 3 estados canonicos del sistema
+    // -----------------------------------------------------------------------
+    normalizeStatus(status) {
+        if (status === 'EN_ESPERA') return 'PEDIDO';
+        if (status === 'ENVIADO')   return 'EN_TRANSITO';
+        return status || 'PEDIDO';
+    },
+
+    // -----------------------------------------------------------------------
+    // Carga el detalle de un pedido por su numero de guia
+    // -----------------------------------------------------------------------
     async loadTracking(trackingNumber) {
-        this.stopPolling();
+        this.stopDetailPolling();
         this.selectedTrackingNumber = trackingNumber;
         App.updateUrlParams({ track: trackingNumber });
 
         const container = document.getElementById('tracking-result-card');
-        const input = document.getElementById('tracking-search-input');
+        const input     = document.getElementById('tracking-search-input');
         if (input) input.value = trackingNumber;
         if (!container) return;
 
-        container.innerHTML = '<div class="loading-spinner"><div class="spinner"></div><p>Buscando paquete en el sistema de logística...</p></div>';
+        container.innerHTML = '<div class="card-body text-center py-5"><div class="spinner-border text-dark"></div><p class="text-muted mt-2 mb-0">Consultando pedido...</p></div>';
 
         try {
             const res = await API.trackOrder(trackingNumber);
             this.currentOrder = res.data;
             this.renderTrackingCard();
 
-            // If order is still in transit, poll for cron updates every 8s
-            if (this.currentOrder.status !== 'ENTREGADO') {
-                this.startPolling(trackingNumber);
+            if (this.normalizeStatus(this.currentOrder.status) !== 'ENTREGADO') {
+                this.startDetailPolling(trackingNumber);
             }
         } catch (e) {
             container.innerHTML = `
-                <div class="empty-state">
-                    <div class="empty-icon-box">TRK</div>
-                    <h3>Número de guía no encontrado</h3>
-                    <p>${App.escapeHtml(e.message || 'Verifica que el código de rastreo esté escrito correctamente.')}</p>
-                    <p class="text-muted"><small>Ejemplo de prueba: <code>FS-TRACK-DEMO-ENTREGADO</code></small></p>
+                <div class="card-body text-center py-5">
+                    <span class="material-icons-outlined fs-1 text-muted mb-2">search_off</span>
+                    <h3 class="h5 fw-bold">Guia no encontrada</h3>
+                    <p class="text-muted mb-0">${App.escapeHtml(e.message || 'Verifica el numero de guia ingresado.')}</p>
                 </div>
             `;
         }
     },
 
-    startPolling(trackingNumber) {
-        this.stopPolling();
+    // -----------------------------------------------------------------------
+    // Polling del detalle de un pedido especifico (cada 5s mientras no es ENTREGADO)
+    // -----------------------------------------------------------------------
+    startDetailPolling(trackingNumber) {
+        this.stopDetailPolling();
         this.pollingInterval = setInterval(async () => {
             try {
-                const res = await API.trackOrder(trackingNumber);
+                const res     = await API.trackOrder(trackingNumber);
                 const updated = res.data;
                 if (updated.status !== this.currentOrder.status) {
-                    App.showToast(`Actualización de envío: Estado cambiado a ${updated.status}`, 'info');
+                    const normalized = this.normalizeStatus(updated.status);
+                    App.showToast(`Pedido ${updated.trackingNumber}: ${this.getStatusLabel(normalized)}`, 'info');
                     this.currentOrder = updated;
                     this.renderTrackingCard();
-                    if (updated.status === 'ENTREGADO') {
-                        this.stopPolling();
+                    this.loadUserRecentOrders();         // Actualizar la lista lateral
+                    if (normalized === 'ENTREGADO') {
+                        this.stopDetailPolling();
                     }
                 }
             } catch (e) {
-                // Ignore silent polling error
+                // Ignorar errores puntuales de red
             }
-        }, 8000);
+        }, 5000);
+
+        this.startDetailCountdown();
     },
 
-    stopPolling() {
+    // -----------------------------------------------------------------------
+    // Contador regresivo dentro de la tarjeta de detalle del pedido seleccionado
+    // -----------------------------------------------------------------------
+    startDetailCountdown() {
+        if (this.countdownInterval) clearInterval(this.countdownInterval);
+        this.countdownInterval = setInterval(() => {
+            const el = document.getElementById('tracking-countdown-text');
+            if (!el || !this.currentOrder) return;
+
+            const status = this.normalizeStatus(this.currentOrder.status);
+            if (status === 'ENTREGADO') {
+                el.textContent = 'Entrega completada.';
+                return;
+            }
+
+            // La base del tiempo depende del estado actual
+            const baseDateStr = status === 'PEDIDO'
+                ? this.currentOrder.createdAt
+                : (this.currentOrder.shippedAt || this.currentOrder.createdAt);
+            if (!baseDateStr) return;
+
+            const remaining = this.calcRemainingSeconds(baseDateStr);
+            const nextLabel = status === 'PEDIDO' ? 'En Transito' : 'Entregado';
+
+            el.textContent = remaining > 0
+                ? `Siguiente cambio a ${nextLabel} en ${this.formatSeconds(remaining)}`
+                : `Actualizando estado a ${nextLabel}...`;
+        }, 1000);
+    },
+
+    // -----------------------------------------------------------------------
+    // Detiene el polling y los contadores del detalle (no afecta la lista)
+    // -----------------------------------------------------------------------
+    stopDetailPolling() {
         if (this.pollingInterval) {
             clearInterval(this.pollingInterval);
             this.pollingInterval = null;
         }
-    },
-
-    async advanceSimulation() {
-        if (!this.currentOrder) return;
-        try {
-            const res = await API.advanceOrderSimulation(this.currentOrder.id);
-            this.currentOrder = res.data;
-            this.renderTrackingCard();
-            App.showToast(`Estado avanzado a: ${this.currentOrder.status}`, 'success');
-        } catch (e) {
-            App.showToast(e.message || 'Error al avanzar simulación', 'error');
+        if (this.countdownInterval) {
+            clearInterval(this.countdownInterval);
+            this.countdownInterval = null;
         }
     },
 
+    // -----------------------------------------------------------------------
+    // Detiene todos los contadores de las tarjetas de la lista
+    // -----------------------------------------------------------------------
+    stopListCountdowns() {
+        this.listCountdownIntervals.forEach(id => clearInterval(id));
+        this.listCountdownIntervals = [];
+        if (this.listRefreshInterval) {
+            clearInterval(this.listRefreshInterval);
+            this.listRefreshInterval = null;
+        }
+    },
+
+    // -----------------------------------------------------------------------
+    // Detiene absolutamente todo (al salir de la vista, por ejemplo)
+    // -----------------------------------------------------------------------
+    stopAll() {
+        this.stopDetailPolling();
+        this.stopListCountdowns();
+    },
+
+    // -----------------------------------------------------------------------
+    // Limpia COMPLETAMENTE el estado de tracking al cambiar de usuario
+    // (login, registro o logout). Resetea variables internas, borra el DOM
+    // de la tarjeta de detalle, la lista de pedidos y el parametro ?track
+    // de la URL para que el nuevo usuario empiece desde cero.
+    // -----------------------------------------------------------------------
+    reset() {
+        // Detener todos los intervalos activos
+        this.stopAll();
+
+        // Borrar estado interno del modulo
+        this.selectedTrackingNumber = null;
+        this.currentOrder = null;
+
+        // Limpiar la barra de busqueda de guia
+        const searchInput = document.getElementById('tracking-search-input');
+        if (searchInput) searchInput.value = '';
+
+        // Resetear la tarjeta de detalle al estado inicial (sin pedido seleccionado)
+        const resultCard = document.getElementById('tracking-result-card');
+        if (resultCard) {
+            resultCard.innerHTML = `
+                <div class="card-body text-center py-5">
+                    <span class="material-icons-outlined text-muted fs-1 mb-2">local_shipping</span>
+                    <h3 class="h5 fw-bold">Selecciona una compra o busca una guia</h3>
+                    <p class="text-muted mb-0">Aqui podras ver en tiempo real cuando pasa de Pedido a En Transito y a Entregado.</p>
+                </div>
+            `;
+        }
+
+        // Limpiar la lista de pedidos
+        const ordersList = document.getElementById('user-orders-list');
+        if (ordersList) ordersList.innerHTML = '';
+
+        // Eliminar el parametro ?track de la URL para que no cargue un pedido ajeno
+        const params = new URLSearchParams(window.location.search);
+        if (params.has('track')) {
+            params.delete('track');
+            const newUrl = window.location.pathname + (params.toString() ? '?' + params.toString() : '');
+            window.history.replaceState({}, '', newUrl);
+        }
+    },
+
+    // -----------------------------------------------------------------------
+    // Calcula los segundos restantes para la siguiente transicion de un pedido
+    // basandose en la fecha de inicio de su estado actual
+    // -----------------------------------------------------------------------
+    calcRemainingSeconds(baseDateStr) {
+        if (!baseDateStr) return 0;
+        const baseTime  = new Date(baseDateStr.replace(' ', 'T')).getTime();
+        const targetTime = baseTime + (this.transitionSeconds * 1000);
+        return Math.max(0, Math.ceil((targetTime - Date.now()) / 1000));
+    },
+
+    // -----------------------------------------------------------------------
+    // Convierte segundos a formato mm:ss
+    // -----------------------------------------------------------------------
+    formatSeconds(sec) {
+        const m = String(Math.floor(sec / 60)).padStart(2, '0');
+        const s = String(sec % 60).padStart(2, '0');
+        return `${m}:${s}`;
+    },
+
+    getStatusLabel(status) {
+        if (status === 'EN_TRANSITO') return 'En Transito';
+        if (status === 'ENTREGADO')   return 'Entregado';
+        return 'Pedido';
+    },
+
+    // -----------------------------------------------------------------------
+    // Renderiza la tarjeta de detalle del pedido seleccionado
+    // -----------------------------------------------------------------------
     renderTrackingCard() {
         const container = document.getElementById('tracking-result-card');
         if (!container || !this.currentOrder) return;
 
-        const order = this.currentOrder;
-        const status = order.status; // EN_ESPERA, ENVIADO, ENTREGADO
+        const order  = this.currentOrder;
+        const status = this.normalizeStatus(order.status);
 
-        let step1Class = 'completed';
-        let step2Class = status === 'ENVIADO' || status === 'ENTREGADO' ? 'completed' : (status === 'EN_ESPERA' ? 'active' : '');
-        let step3Class = status === 'ENTREGADO' ? 'completed' : (status === 'ENVIADO' ? 'active' : '');
+        const step1Class = status === 'PEDIDO' ? 'active' : 'completed';
+        const step2Class = status === 'ENTREGADO' ? 'completed' : (status === 'EN_TRANSITO' ? 'active' : '');
+        const step3Class = status === 'ENTREGADO' ? 'completed' : '';
 
-        let statusBadgeText = 'En Espera';
-        let statusBadgeClass = 'badge-warning';
-        if (status === 'ENVIADO') {
-            statusBadgeText = 'Enviado / En Camino';
-            statusBadgeClass = 'badge-info';
-        } else if (status === 'ENTREGADO') {
-            statusBadgeText = 'Entregado con Éxito';
-            statusBadgeClass = 'badge-success';
-        }
+        let statusBadgeText  = 'Pedido';
+        let statusBadgeClass = 'bg-warning text-dark';
+        if (status === 'EN_TRANSITO') { statusBadgeText = 'En Transito'; statusBadgeClass = 'bg-secondary'; }
+        if (status === 'ENTREGADO')   { statusBadgeText = 'Entregado';   statusBadgeClass = 'bg-success'; }
+
+        // Si es admin y el pedido tiene datos del cliente, mostrar quien hizo el pedido
+        // El backend retorna los campos: customerName y customerEmail
+        const clientInfo = (Auth.isAdmin() && order.customerName)
+            ? `<div class="alert alert-light border small mb-3 d-flex align-items-center gap-2">
+                   <span class="material-icons-outlined fs-6 text-muted">person</span>
+                   <span>Cliente: <strong>${App.escapeHtml(order.customerName)}</strong>
+                   ${order.customerEmail ? ` (${App.escapeHtml(order.customerEmail)})` : ''}</span>
+               </div>`
+            : '';
 
         let itemsHtml = '';
         order.items.forEach(item => {
             itemsHtml += `
-                <div class="tracking-item-row">
-                    <img src="${App.escapeHtml(item.productImageUrl || '')}" alt="${App.escapeHtml(item.productName)}" class="tracking-item-img">
-                    <div class="tracking-item-info">
-                        <strong>${App.escapeHtml(item.productName)}</strong>
-                        <div class="text-muted">Talla: ${App.escapeHtml(item.size || 'M')} · Cantidad: ${item.quantity} · $${parseFloat(item.unitPrice).toFixed(2)} MXN</div>
+                <div class="d-flex align-items-center justify-content-between gap-3 p-2 border rounded mb-2 bg-light">
+                    <img src="${App.escapeHtml(item.productImageUrl || '/img/placeholder.svg')}"
+                         onerror="this.src='/img/placeholder.svg'"
+                         alt="${App.escapeHtml(item.productName)}"
+                         class="rounded border" style="width: 52px; height: 52px; object-fit: cover;">
+                    <div class="flex-grow-1 small">
+                        <div class="fw-bold">${App.escapeHtml(item.productName)}</div>
+                        <div class="text-muted">Talla: ${App.escapeHtml(item.size || 'M')} | Cantidad: ${item.quantity} | $${parseFloat(item.unitPrice).toFixed(2)} MXN</div>
                     </div>
-                    ${status === 'ENTREGADO' ? `
-                        <button class="btn btn-sm btn-primary" onclick="Reviews.openReviewModal(${order.id}, ${item.productId}, '${App.escapeHtml(item.productName)}')">
-                            Calificar y Reseñar
+                    ${(status === 'ENTREGADO' && !Auth.isAdmin()) ? `
+                        <button class="btn btn-sm btn-outline-dark"
+                                onclick="Reviews.openReviewModal(${order.id}, ${item.productId}, '${App.escapeHtml(item.productName)}')">
+                            Comentar
                         </button>
-                    ` : `
-                        <span class="badge badge-outline" title="La calificación se desbloquea al entregarse el paquete">Calificación disponible al entregar</span>
-                    `}
+                    ` : ''}
                 </div>
             `;
         });
 
         container.innerHTML = `
-            <div class="tracking-header">
-                <div>
-                    <span class="text-muted">Número de Guía:</span>
-                    <h3 class="tracking-number-code">${App.escapeHtml(order.trackingNumber)}</h3>
+            <div class="card-body">
+                ${clientInfo}
+                <div class="d-flex flex-wrap justify-content-between align-items-center border-bottom pb-3 mb-3 gap-2">
+                    <div>
+                        <small class="text-muted d-block">Numero de Guia</small>
+                        <h3 class="h5 fw-bold mb-0 font-monospace">${App.escapeHtml(order.trackingNumber)}</h3>
+                    </div>
+                    <span class="badge ${statusBadgeClass} fs-6">${statusBadgeText}</span>
                 </div>
-                <div class="tracking-status-badge">
-                    <span class="badge ${statusBadgeClass}">${statusBadgeText}</span>
-                </div>
-            </div>
 
-            <!-- Stepper Progress -->
-            <div class="tracking-stepper">
-                <div class="stepper-track">
-                    <div class="stepper-fill ${status === 'ENVIADO' ? 'half' : (status === 'ENTREGADO' ? 'full' : 'start')}"></div>
-                </div>
-                
-                <div class="stepper-step ${step1Class}">
-                    <div class="step-circle">1</div>
-                    <div class="step-label">
-                        <strong>1. En Espera</strong>
-                        <span>Almacén / Preparación</span>
-                        <small class="step-time">${App.formatDate(order.createdAt)}</small>
+                <!-- Barra de 3 pasos con iconos de Material Design -->
+                <div class="tracking-stepper mb-3">
+                    <div class="stepper-track">
+                        <div class="stepper-fill ${status === 'EN_TRANSITO' ? 'half' : (status === 'ENTREGADO' ? 'full' : 'start')}"></div>
+                    </div>
+                    <div class="stepper-step ${step1Class}">
+                        <div class="step-circle"><span class="material-icons-outlined">inventory_2</span></div>
+                        <div class="small">
+                            <strong class="d-block">1. Pedido</strong>
+                            <span class="text-muted">${App.formatDate(order.createdAt)}</span>
+                        </div>
+                    </div>
+                    <div class="stepper-step ${step2Class}">
+                        <div class="step-circle"><span class="material-icons-outlined">local_shipping</span></div>
+                        <div class="small">
+                            <strong class="d-block">2. En Transito</strong>
+                            <span class="text-muted">${order.shippedAt ? App.formatDate(order.shippedAt) : 'Pendiente (2 min)'}</span>
+                        </div>
+                    </div>
+                    <div class="stepper-step ${step3Class}">
+                        <div class="step-circle"><span class="material-icons-outlined">check_circle</span></div>
+                        <div class="small">
+                            <strong class="d-block">3. Entregado</strong>
+                            <span class="text-muted">${order.deliveredAt ? App.formatDate(order.deliveredAt) : 'Pendiente (2 min)'}</span>
+                        </div>
                     </div>
                 </div>
 
-                <div class="stepper-step ${step2Class}">
-                    <div class="step-circle">2</div>
-                    <div class="step-label">
-                        <strong>2. Enviado</strong>
-                        <span>En ruta con ${App.escapeHtml(order.carrier || 'FakeExpress')}</span>
-                        <small class="step-time">${order.shippedAt ? App.formatDate(order.shippedAt) : 'Pendiente'}</small>
+                <!-- Contador regresivo hasta el siguiente estado -->
+                <div class="alert alert-light border d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+                    <div class="small">
+                        <span class="material-icons-outlined fs-6 text-dark me-1">schedule</span>
+                        <span id="tracking-countdown-text">${status === 'ENTREGADO' ? 'Entrega completada.' : 'Calculando tiempo restante...'}</span>
+                    </div>
+                    <span class="badge bg-light text-dark border">Actualizacion automatica cada 2 min</span>
+                </div>
+
+                <div class="row g-3 mb-4">
+                    <div class="col-md-6">
+                        <div class="border rounded p-3 h-100 bg-light small">
+                            <div class="fw-bold mb-1">Direccion de Entrega</div>
+                            <div class="text-muted">${App.escapeHtml(order.shippingAddressText || 'No especificada')}</div>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="border rounded p-3 h-100 bg-light small">
+                            <div class="fw-bold mb-1">Pago y Total</div>
+                            <div class="text-muted">${App.escapeHtml(order.paymentSummary || 'Tarjeta')}</div>
+                            <div class="fw-bold mt-1">Total Pagado: $${parseFloat(order.total).toFixed(2)} MXN</div>
+                        </div>
                     </div>
                 </div>
 
-                <div class="stepper-step ${step3Class}">
-                    <div class="step-circle">3</div>
-                    <div class="step-label">
-                        <strong>3. Entregado</strong>
-                        <span>Recibido por destinatario</span>
-                        <small class="step-time">${order.deliveredAt ? App.formatDate(order.deliveredAt) : 'Pendiente'}</small>
-                    </div>
-                </div>
-            </div>
-
-            <!-- Simulation Controls Info -->
-            <div class="simulation-banner">
-                <div class="sim-info">
-                    <strong>Simulación de Cron Activa:</strong>
-                    <span>El sistema avanza automáticamente el paquete cada 25 segundos en segundo plano.</span>
-                </div>
-                ${status !== 'ENTREGADO' ? `
-                    <button class="btn btn-sm btn-outline" id="btn-advance-simulation" onclick="Tracking.advanceSimulation()">
-                        Acelerar Simulación al Siguiente Estado
-                    </button>
-                ` : `
-                    <span class="badge badge-success">Ciclo de Entrega Completado</span>
-                `}
-            </div>
-
-            <!-- Order Details Grid -->
-            <div class="tracking-details-grid">
-                <div class="tracking-info-card">
-                    <h4>Dirección de Entrega</h4>
-                    <p>${App.escapeHtml(order.shippingAddressText || 'No especificada')}</p>
-                </div>
-                <div class="tracking-info-card">
-                    <h4>Pago & Resumen</h4>
-                    <p>${App.escapeHtml(order.paymentSummary || 'Tarjeta Bancaria')}</p>
-                    <p><strong>Total Pagado:</strong> $${parseFloat(order.total).toFixed(2)} MXN</p>
-                </div>
-            </div>
-
-            <!-- Items & Review Actions -->
-            <div class="tracking-items-section">
-                <h4>Prendas en este envío (${order.items.length})</h4>
-                ${status === 'ENTREGADO' ? `
-                    <div class="alert alert-success">
-                        Tu paquete fue entregado. Ahora puedes calificar tus prendas y dejar tus comentarios.
-                    </div>
-                ` : `
-                    <div class="alert alert-info">
-                        Una vez que el estatus cambie a <strong>ENTREGADO</strong>, se habilitará la sección de calificación y comentarios.
-                    </div>
-                `}
-                <div class="tracking-items-list">
-                    ${itemsHtml}
-                </div>
+                <h4 class="h6 fw-bold mb-2">Articulos comprados (${order.items.length})</h4>
+                ${itemsHtml}
             </div>
         `;
+
+        if (status !== 'ENTREGADO') {
+            this.startDetailCountdown();
+        }
     },
 
+    // -----------------------------------------------------------------------
+    // Carga la lista de pedidos:
+    //   - Administrador: TODOS los pedidos de todos los clientes
+    //   - Cliente:       Solo sus propias compras
+    // Cada tarjeta de la lista muestra su propio contador independiente.
+    // -----------------------------------------------------------------------
     async loadUserRecentOrders() {
         const container = document.getElementById('user-orders-list');
         if (!container) return;
 
+        // Cancelar contadores anteriores de la lista antes de re-renderizar
+        this.stopListCountdowns();
+
         if (!Auth.isLoggedIn()) {
-            container.innerHTML = '<p class="text-muted">Inicia sesión para ver tu historial de pedidos.</p>';
+            container.innerHTML = '<p class="text-muted small">Inicia sesion para consultar tus compras.</p>';
             return;
         }
 
+        // Ajustar titulos y subtitulos segun el rol
+        const titleEl    = document.getElementById('tracking-view-title');
+        const subtitleEl = document.getElementById('tracking-view-subtitle');
+        const listTitle  = document.getElementById('orders-list-title');
+
+        if (Auth.isAdmin()) {
+            if (titleEl)    titleEl.textContent    = 'Pedidos de Clientes';
+            if (subtitleEl) subtitleEl.textContent  = 'Como administrador ves todos los pedidos realizados por los clientes. Cada pedido avanza automaticamente cada 2 minutos.';
+            if (listTitle)  listTitle.textContent   = 'Todos los Pedidos';
+        } else {
+            if (titleEl)    titleEl.textContent    = 'Mis Compras y Seguimiento';
+            if (subtitleEl) subtitleEl.textContent  = 'Consulta tus pedidos realizados o busca por numero de guia. Cada compra avanza de Pedido a En Transito en 2 minutos, y a Entregado en 2 minutos mas.';
+            if (listTitle)  listTitle.textContent   = 'Historial de Compras';
+        }
+
         try {
-            const res = await API.getUserOrders(Auth.getUser().id, 0, 10);
+            // Si es admin, carga todos los pedidos; si es cliente, solo los suyos
+            const res = Auth.isAdmin()
+                ? await API.getAllOrders(0, 50)
+                : await API.getUserOrders(Auth.getUser().id, 0, 20);
+
             const orders = res.data.content || [];
 
             if (orders.length === 0) {
-                container.innerHTML = '<p class="text-muted">Aún no has realizado ninguna compra.</p>';
+                container.innerHTML = Auth.isAdmin()
+                    ? '<div class="card border p-4 text-center text-muted small bg-white">Aun no hay pedidos registrados.</div>'
+                    : '<div class="card border p-4 text-center text-muted small bg-white">Aun no tienes compras registradas.</div>';
                 return;
             }
 
             let html = '';
             orders.forEach(ord => {
-                let badgeClass = ord.status === 'ENTREGADO' ? 'badge-success' : (ord.status === 'ENVIADO' ? 'badge-info' : 'badge-warning');
+                const status     = this.normalizeStatus(ord.status);
+                const badgeClass = status === 'ENTREGADO'
+                    ? 'bg-success'
+                    : (status === 'EN_TRANSITO' ? 'bg-secondary' : 'bg-warning text-dark');
+
+                // ID unico para el contador de esta tarjeta en la lista
+                const countdownId = `list-countdown-${ord.trackingNumber}`;
+
+                // Informacion del cliente (solo para admin)
+                // El backend retorna los campos: customerName y customerEmail
+                const clientLine = (Auth.isAdmin() && ord.customerName)
+                    ? `<span class="text-muted d-block small"><span class="material-icons-outlined fs-6 align-middle">person</span> ${App.escapeHtml(ord.customerName)}</span>`
+                    : '';
+
+                // Texto inicial del contador; se actualiza cada segundo via startListCountdowns()
+                const countdownText = status !== 'ENTREGADO' ? 'Calculando...' : '';
+
                 html += `
-                    <div class="recent-order-pill" onclick="Tracking.loadTracking('${ord.trackingNumber}')">
-                        <div class="order-pill-info">
-                            <strong>${App.escapeHtml(ord.trackingNumber)}</strong>
-                            <small class="text-muted">${App.formatDate(ord.createdAt)} · ${ord.items.length} prenda(s) · $${parseFloat(ord.total).toFixed(2)} MXN</small>
+                    <div class="card border shadow-sm mb-2" style="cursor: pointer;" onclick="Tracking.loadTracking('${ord.trackingNumber}')">
+                        <div class="card-body py-2 px-3">
+                            <div class="d-flex justify-content-between align-items-start gap-2">
+                                <div class="small flex-grow-1">
+                                    <strong class="font-monospace d-block">${App.escapeHtml(ord.trackingNumber)}</strong>
+                                    ${clientLine}
+                                    <span class="text-muted">${App.formatDate(ord.createdAt)} | ${ord.items.length} art. | $${parseFloat(ord.total).toFixed(2)} MXN</span>
+                                    ${status !== 'ENTREGADO' ? `<span class="text-muted d-block" id="${countdownId}" style="font-size: 0.75rem;">${countdownText}</span>` : ''}
+                                </div>
+                                <span class="badge ${badgeClass} flex-shrink-0">${this.getStatusLabel(status)}</span>
+                            </div>
                         </div>
-                        <span class="badge ${badgeClass}">${ord.status}</span>
                     </div>
                 `;
             });
 
             container.innerHTML = html;
+
+            // Iniciar contadores individuales por tarjeta en la lista
+            this.startListCountdowns(orders);
+
+            // Refrescar la lista cada 10s si hay pedidos activos
+            const hasActive = orders.some(o => this.normalizeStatus(o.status) !== 'ENTREGADO');
+            if (hasActive && App.currentView === 'tracking') {
+                this.listRefreshInterval = setInterval(() => {
+                    if (App.currentView === 'tracking') {
+                        this.loadUserRecentOrders();
+                    } else {
+                        this.stopListCountdowns();
+                    }
+                }, 10000);
+            }
+
         } catch (e) {
             console.error('Error cargando historial de pedidos:', e);
         }
+    },
+
+    // -----------------------------------------------------------------------
+    // Inicia un contador regresivo independiente para cada tarjeta de la lista
+    // que tenga un pedido aun activo (no ENTREGADO).
+    // Cada pedido tiene su propio temporizador basado en su fecha de creacion
+    // o de envio, independientemente de cualquier otro pedido.
+    // -----------------------------------------------------------------------
+    startListCountdowns(orders) {
+        orders.forEach(ord => {
+            const status = this.normalizeStatus(ord.status);
+            if (status === 'ENTREGADO') return;
+
+            const el = document.getElementById(`list-countdown-${ord.trackingNumber}`);
+            if (!el) return;
+
+            // Fecha base segun el estado actual del pedido
+            const baseDateStr = status === 'PEDIDO'
+                ? ord.createdAt
+                : (ord.shippedAt || ord.createdAt);
+
+            const nextLabel = status === 'PEDIDO' ? 'En Transito' : 'Entregado';
+
+            const intervalId = setInterval(() => {
+                const target = document.getElementById(`list-countdown-${ord.trackingNumber}`);
+                if (!target) {
+                    clearInterval(intervalId);
+                    return;
+                }
+                const remaining = this.calcRemainingSeconds(baseDateStr);
+                target.textContent = remaining > 0
+                    ? `Cambia a ${nextLabel} en ${this.formatSeconds(remaining)}`
+                    : `Actualizando a ${nextLabel}...`;
+            }, 1000);
+
+            // Registrar el intervalo para poder cancelarlo despues
+            this.listCountdownIntervals.push(intervalId);
+        });
     }
 };
+

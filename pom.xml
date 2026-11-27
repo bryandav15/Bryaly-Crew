@@ -11,8 +11,8 @@
 	<groupId>com.fakeshop</groupId>
 	<artifactId>fakeshop</artifactId>
 	<version>0.0.1-SNAPSHOT</version>
-	<name>fakeshop</name>
-	<description>Fake Shop Ecommerce Application</description>
+	<name>bryaly-crew</name>
+	<description>Bryaly Crew - Tienda en linea construida con Spring Boot 3, MySQL y Bootstrap 5</description>
 
 	<properties>
 		<java.version>17</java.version>

@@ -1,14 +1,33 @@
-/**
- * API Service Client for Fake Shop
- * Interacts with Spring Boot backend formatted as { success, message, data }
+﻿/**
+ * Cliente central de peticiones HTTP hacia el backend Spring Boot.
+ * Aqui se envian automaticamente los encabezados de sesion (Authorization)
+ * y se centralizan todas las rutas /api de la tienda.
  */
 const API = {
+    // Aqui se puede cambiar la ruta base si el backend corre en otro prefijo
     baseUrl: '/api',
+
+    // Obtiene el token del usuario conectado desde localStorage para validar permisos en el backend
+    getAuthHeaders() {
+        try {
+            const saved = localStorage.getItem('Bryaly Crew_user');
+            if (saved) {
+                const user = JSON.parse(saved);
+                if (user && user.token) {
+                    return { 'Authorization': `Bearer ${user.token}` };
+                }
+            }
+        } catch (e) {
+            // Si hay error leyendo localStorage, se envia sin token
+        }
+        return {};
+    },
 
     async request(endpoint, options = {}) {
         const config = {
             headers: {
                 'Content-Type': 'application/json',
+                ...this.getAuthHeaders(),
                 ...(options.headers || {})
             },
             ...options
@@ -27,12 +46,31 @@ const API = {
 
             return data;
         } catch (err) {
-            console.error(`[API Error] ${endpoint}:`, err);
+            console.error(`[Error API] ${endpoint}:`, err);
             throw err;
         }
     },
 
-    // Auth
+    // Aqui se sube una imagen desde el equipo del administrador usando FormData
+    async uploadProductImage(file) {
+        const formData = new FormData();
+        formData.append('file', file);
+
+        const response = await fetch(`${this.baseUrl}/products/upload-image`, {
+            method: 'POST',
+            headers: {
+                ...this.getAuthHeaders()
+            },
+            body: formData
+        });
+        const data = await response.json();
+        if (!response.ok || data.success === false) {
+            throw new Error(data.message || 'No se pudo subir la imagen');
+        }
+        return data;
+    },
+
+    // Autenticacion
     login(email, password) {
         return this.request('/auth/login', {
             method: 'POST',
@@ -47,7 +85,7 @@ const API = {
         });
     },
 
-    // Users
+    // Perfil de usuario
     getProfile(userId) {
         return this.request(`/users/${userId}`);
     },
@@ -59,7 +97,7 @@ const API = {
         });
     },
 
-    // Addresses (up to 3 addresses)
+    // Direcciones de entrega (maximo 3 por cliente)
     getAddresses(userId) {
         return this.request(`/users/${userId}/addresses`);
     },
@@ -84,7 +122,7 @@ const API = {
         });
     },
 
-    // Payment Methods
+    // Tarjetas de pago
     getPaymentMethods(userId) {
         return this.request(`/users/${userId}/payments`);
     },
@@ -102,7 +140,7 @@ const API = {
         });
     },
 
-    // Products (Catalog with pagination & search)
+    // Productos y catalogo
     getProducts({ category = '', q = '', page = 0, size = 12, sortBy = 'id', sortDir = 'DESC' } = {}) {
         const params = new URLSearchParams();
         if (category && category !== 'all') params.append('category', category);
@@ -151,7 +189,7 @@ const API = {
         });
     },
 
-    // Cart
+    // Carrito de compras
     getCart(userId) {
         return this.request(`/users/${userId}/cart`);
     },
@@ -182,7 +220,7 @@ const API = {
         });
     },
 
-    // Orders & Tracking
+    // Compras y seguimiento
     checkout(userId, checkoutData) {
         return this.request(`/orders/user/${userId}/checkout`, {
             method: 'POST',
@@ -219,7 +257,7 @@ const API = {
         });
     },
 
-    // Reviews
+    // Comentarios y calificaciones
     createReview(userId, reviewData) {
         return this.request(`/users/${userId}/reviews`, {
             method: 'POST',
@@ -235,3 +273,4 @@ const API = {
         return this.request(`/orders/${orderId}/reviews`);
     }
 };
+

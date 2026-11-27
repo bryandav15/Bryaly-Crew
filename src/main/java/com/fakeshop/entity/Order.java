@@ -66,10 +66,10 @@ public class Order {
             this.createdAt = LocalDateTime.now();
         }
         if (this.status == null) {
-            this.status = "EN_ESPERA";
+            this.status = "PEDIDO";
         }
         if (this.carrier == null) {
-            this.carrier = "FakeShop Express Logistics";
+            this.carrier = "Paqueteria Nacional";
         }
     }
 

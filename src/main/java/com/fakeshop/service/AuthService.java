@@ -3,11 +3,9 @@ package com.fakeshop.service;
 import com.fakeshop.dto.AuthResponseDTO;
 import com.fakeshop.dto.LoginRequest;
 import com.fakeshop.dto.RegisterRequest;
-import com.fakeshop.entity.Address;
 import com.fakeshop.entity.User;
 import com.fakeshop.exception.BadRequestException;
 import com.fakeshop.exception.UnauthorizedException;
-import com.fakeshop.repository.AddressRepository;
 import com.fakeshop.repository.UserRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -16,46 +14,50 @@ import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.Base64;
-import java.util.UUID;
 
+/**
+ * Servicio de autenticacion y validacion de permisos por rol.
+ * Aqui se valida el inicio de sesion, registro de clientes y verificacion de administrador.
+ */
 @Service
 public class AuthService {
 
-    private final UserRepository userRepository;
-    private final AddressRepository addressRepository;
+    // Aqui puedes cambiar la clave secreta usada para firmar los tokens de sesion
+    private static final String TOKEN_SECRET = "TIENDA_ROPA_CLAVE_INTERNA_2026";
 
-    public AuthService(UserRepository userRepository, AddressRepository addressRepository) {
+    private final UserRepository userRepository;
+
+    public AuthService(UserRepository userRepository) {
         this.userRepository = userRepository;
-        this.addressRepository = addressRepository;
     }
 
+    /**
+     * Inicia sesion validando correo y contrasena contra la base de datos.
+     */
     public AuthResponseDTO login(LoginRequest request) {
         String loginId = request.getEmail().trim().toLowerCase();
         User user = userRepository.findByEmail(loginId)
-                .or(() -> {
-                    if (loginId.equals("nat")) {
-                        return userRepository.findByEmail("nat@fakeshop.com");
-                    }
-                    return java.util.Optional.empty();
-                })
-                .orElseThrow(() -> new UnauthorizedException("Credenciales inválidas"));
+                .orElseThrow(() -> new UnauthorizedException("Correo o contraseña incorrectos"));
 
         String hashedInputPassword = hashPassword(request.getPassword());
         if (!user.getPassword().equals(hashedInputPassword) && !user.getPassword().equals(request.getPassword())) {
-            throw new UnauthorizedException("Credenciales inválidas");
+            throw new UnauthorizedException("Correo o contraseña incorrectos");
         }
 
-        String fakeToken = "FS_TOKEN_" + UUID.randomUUID().toString().replace("-", "") + "_" + user.getId();
+        String token = generateToken(user);
         return new AuthResponseDTO(
                 user.getId(),
                 user.getEmail(),
                 user.getFullName(),
                 user.getRole(),
                 user.getPhone(),
-                fakeToken
+                token
         );
     }
 
+    /**
+     * Registra un nuevo cliente desde la web. Siempre asigna el rol ROLE_CLIENT.
+     */
     @Transactional
     public AuthResponseDTO register(RegisterRequest request) {
         String email = request.getEmail().trim().toLowerCase();
@@ -67,63 +69,81 @@ public class AuthService {
         user.setEmail(email);
         user.setFullName(request.getFullName().trim());
         user.setPassword(hashPassword(request.getPassword()));
-        user.setPhone(request.getPhone());
-        user.setRole("ROLE_CLIENT"); // Registration via website is always CLIENT
+        user.setPhone(request.getPhone() != null ? request.getPhone().trim() : null);
+        // El registro publico siempre crea un cliente, nunca un administrador
+        user.setRole("ROLE_CLIENT");
 
         User savedUser = userRepository.save(user);
+        String token = generateToken(savedUser);
 
-        // Create initial default addresses for user convenience
-        Address home = new Address();
-        home.setUserId(savedUser.getId());
-        home.setAlias("Casa");
-        home.setRecipientName(savedUser.getFullName());
-        home.setStreet("Av. Insurgentes Sur 1602");
-        home.setColony("Crédito Constructor");
-        home.setCity("Ciudad de México");
-        home.setState("CDMX");
-        home.setPostalCode("03940");
-        home.setCountry("México");
-        home.setPhone(savedUser.getPhone() != null ? savedUser.getPhone() : "5512345678");
-        home.setIsDefault(true);
-        addressRepository.save(home);
-
-        Address work = new Address();
-        work.setUserId(savedUser.getId());
-        work.setAlias("Trabajo / Oficina");
-        work.setRecipientName(savedUser.getFullName());
-        work.setStreet("Paseo de la Reforma 222, Piso 8");
-        work.setColony("Juárez");
-        work.setCity("Ciudad de México");
-        work.setState("CDMX");
-        work.setPostalCode("06600");
-        work.setCountry("México");
-        work.setPhone("5598765432");
-        work.setIsDefault(false);
-        addressRepository.save(work);
-
-        Address other = new Address();
-        other.setUserId(savedUser.getId());
-        other.setAlias("Casa de Playa / Otra");
-        other.setRecipientName(savedUser.getFullName());
-        other.setStreet("Costera Miguel Alemán 123");
-        other.setColony("Magallanes");
-        other.setCity("Acapulco");
-        other.setState("Guerrero");
-        other.setPostalCode("39670");
-        other.setCountry("México");
-        other.setPhone("7441234567");
-        other.setIsDefault(false);
-        addressRepository.save(other);
-
-        String fakeToken = "FS_TOKEN_" + UUID.randomUUID().toString().replace("-", "") + "_" + savedUser.getId();
         return new AuthResponseDTO(
                 savedUser.getId(),
                 savedUser.getEmail(),
                 savedUser.getFullName(),
                 savedUser.getRole(),
                 savedUser.getPhone(),
-                fakeToken
+                token
         );
+    }
+
+    /**
+     * Verifica que el token recibido corresponda a un usuario valido y con rol ROLE_ADMIN.
+     * Si un cliente intenta agregar o editar productos, este metodo bloquea la peticion.
+     */
+    public User requireAdmin(String authHeader) {
+        User user = extractUserFromHeader(authHeader);
+        if (!"ROLE_ADMIN".equals(user.getRole())) {
+            throw new UnauthorizedException("Acceso denegado: solo el administrador puede realizar esta acción");
+        }
+        return user;
+    }
+
+    /**
+     * Verifica que el token pertenezca al usuario indicado (o al administrador).
+     */
+    public User requireAuthenticatedUser(String authHeader, Long expectedUserId) {
+        User user = extractUserFromHeader(authHeader);
+        if (expectedUserId != null && !user.getId().equals(expectedUserId) && !"ROLE_ADMIN".equals(user.getRole())) {
+            throw new UnauthorizedException("No tienes permiso para operar sobre otra cuenta");
+        }
+        return user;
+    }
+
+    private User extractUserFromHeader(String authHeader) {
+        if (authHeader == null || authHeader.isBlank()) {
+            throw new UnauthorizedException("Debes iniciar sesión para realizar esta acción");
+        }
+        String token = authHeader.startsWith("Bearer ") ? authHeader.substring(7).trim() : authHeader.trim();
+        // Formato del token: TK_<userId>_<firma>
+        String[] parts = token.split("_");
+        if (parts.length != 3 || !"TK".equals(parts[0])) {
+            throw new UnauthorizedException("Sesión inválida, vuelve a iniciar sesión");
+        }
+
+        Long userId;
+        try {
+            userId = Long.parseLong(parts[1]);
+        } catch (NumberFormatException e) {
+            throw new UnauthorizedException("Sesión inválida, vuelve a iniciar sesión");
+        }
+
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new UnauthorizedException("Usuario de sesión no encontrado"));
+
+        String expectedSignature = signUser(user);
+        if (!expectedSignature.equals(parts[2])) {
+            throw new UnauthorizedException("Token de sesión inválido o expirado");
+        }
+        return user;
+    }
+
+    private String generateToken(User user) {
+        return "TK_" + user.getId() + "_" + signUser(user);
+    }
+
+    private String signUser(User user) {
+        String raw = user.getId() + ":" + user.getEmail() + ":" + user.getRole() + ":" + TOKEN_SECRET;
+        return hashPassword(raw).replaceAll("[^a-zA-Z0-9]", "");
     }
 
     public static String hashPassword(String password) {

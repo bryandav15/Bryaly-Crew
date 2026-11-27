@@ -1,12 +1,12 @@
-/**
- * Products & Catalog Module
- * Handles catalog display, search, pagination, category filtering and product details.
+﻿/**
+ * Modulo del catalogo de productos.
+ * Aqui se cargan las prendas, categorias, buscador, detalle de producto y comentarios.
  */
 const Products = {
     currentCategory: 'all',
     currentQuery: '',
     currentPage: 0,
-    pageSize: 12,
+    pageSize: 12, // Aqui puedes modificar cuantos productos se muestran por pagina
     totalPages: 1,
     totalElements: 0,
     selectedProduct: null,
@@ -80,7 +80,7 @@ const Products = {
 
             container.innerHTML = `
                 <button class="cat-pill ${this.currentCategory === 'all' ? 'active' : ''}" data-cat="all" id="cat-pill-all">
-                    Todas las prendas
+                    Todas
                 </button>
             `;
 
@@ -88,7 +88,6 @@ const Products = {
                 const btn = document.createElement('button');
                 btn.className = `cat-pill ${this.currentCategory.toLowerCase() === cat.toLowerCase() ? 'active' : ''}`;
                 btn.dataset.cat = cat;
-                btn.id = `cat-pill-${cat.toLowerCase().replace(/[^a-z0-9]/g, '-')}`;
                 btn.textContent = cat;
                 container.appendChild(btn);
             });
@@ -104,7 +103,7 @@ const Products = {
                 });
             });
         } catch (e) {
-            console.error('Error cargando categorías:', e);
+            console.error('Error cargando categorias:', e);
         }
     },
 
@@ -113,7 +112,7 @@ const Products = {
         const countInfo = document.getElementById('products-count-info');
         if (!grid) return;
 
-        grid.innerHTML = '<div class="loading-spinner"><div class="spinner"></div><p>Cargando colección de ropa...</p></div>';
+        grid.innerHTML = '<div class="col-12 text-center py-5"><div class="spinner-border text-dark" role="status"></div><p class="text-muted mt-2">Cargando productos...</p></div>';
 
         const sortSelect = document.getElementById('sort-select');
         let sortBy = 'id';
@@ -143,19 +142,23 @@ const Products = {
 
             if (countInfo) {
                 if (this.currentQuery) {
-                    countInfo.innerHTML = `Mostrando <strong>${products.length}</strong> de <strong>${this.totalElements}</strong> resultados para "<em>${App.escapeHtml(this.currentQuery)}</em>"`;
+                    countInfo.innerHTML = `Mostrando <strong>${products.length}</strong> de <strong>${this.totalElements}</strong> resultados para "${App.escapeHtml(this.currentQuery)}"`;
                 } else {
-                    countInfo.innerHTML = `Mostrando <strong>${products.length}</strong> de <strong>${this.totalElements}</strong> prendas`;
+                    countInfo.innerHTML = `Mostrando <strong>${products.length}</strong> de <strong>${this.totalElements}</strong> productos`;
                 }
             }
 
             if (products.length === 0) {
                 grid.innerHTML = `
-                    <div class="empty-state">
-                        <div class="empty-icon-box">CAT</div>
-                        <h3>No encontramos prendas que coincidan</h3>
-                        <p>Intenta con otros términos o elimina los filtros de búsqueda.</p>
-                        <button class="btn btn-outline" id="btn-reset-filters" onclick="Products.resetFilters()">Ver todo el catálogo</button>
+                    <div class="col-12">
+                        <div class="card border text-center p-5 bg-white">
+                            <span class="material-icons-outlined fs-1 text-muted mb-2">search_off</span>
+                            <h3 class="h5 fw-bold">No se encontraron productos</h3>
+                            <p class="text-muted">Intenta con otro termino o limpia los filtros.</p>
+                            <div>
+                                <button class="btn btn-outline-dark btn-sm" onclick="Products.resetFilters()">Ver todos</button>
+                            </div>
+                        </div>
                     </div>
                 `;
                 this.renderPagination();
@@ -170,65 +173,91 @@ const Products = {
             this.renderPagination();
         } catch (e) {
             grid.innerHTML = `
-                <div class="error-state">
-                    <p>Ocurrió un error al cargar el catálogo de prendas.</p>
-                    <button class="btn btn-primary" onclick="Products.loadCatalog()">Reintentar</button>
+                <div class="col-12 text-center py-5">
+                    <p class="text-danger">Error al cargar el catalogo.</p>
+                    <button class="btn btn-dark btn-sm" onclick="Products.loadCatalog()">Reintentar</button>
                 </div>
             `;
-            App.showToast(e.message || 'Error al consultar catálogo', 'error');
         }
     },
 
-    createProductCard(p) {
-        const card = document.createElement('div');
-        card.className = 'product-card';
-        card.dataset.id = p.id;
-        card.id = `product-card-${p.id}`;
+    // Genera las estrellas con iconos de Material Design (sin emoticonos)
+    renderStarsHtml(rating) {
+        const rounded = Math.round(rating || 0);
+        let html = '<span class="stars-material">';
+        for (let i = 1; i <= 5; i++) {
+            html += `<span class="material-icons-outlined">${i <= rounded ? 'star' : 'star_border'}</span>`;
+        }
+        html += '</span>';
+        return html;
+    },
 
-        const sizes = p.sizes ? p.sizes.split(',').map(s => s.trim()) : ['Única'];
+    // Construye la tarjeta Bootstrap de cada producto
+    createProductCard(p) {
+        const col = document.createElement('div');
+        col.className = 'col';
+        col.id = `product-card-${p.id}`;
+
+        const sizes = p.sizes ? p.sizes.split(',').map(s => s.trim()) : ['Unica'];
         const firstSize = sizes[0] || 'M';
         const colors = p.colors ? p.colors.split(',').map(c => c.trim()) : [];
-        const firstColor = colors[0] || 'Estándar';
+        const firstColor = colors[0] || 'Estandar';
+        const imgUrl = p.imageUrl || '/img/placeholder.svg';
 
-        const ratingStars = '★'.repeat(Math.round(p.ratingAverage || 0)) + '☆'.repeat(5 - Math.round(p.ratingAverage || 0));
+        const stockBadge = p.stock === 0
+            ? '<span class="badge bg-danger position-absolute bottom-0 end-0 m-2">Agotado</span>'
+            : (p.stock <= 5
+                ? `<span class="badge bg-warning text-dark position-absolute bottom-0 end-0 m-2">Quedan ${p.stock}</span>`
+                : `<span class="badge bg-success position-absolute bottom-0 end-0 m-2">Stock: ${p.stock}</span>`);
 
-        card.innerHTML = `
-            <div class="product-image-wrap" onclick="Products.showProductDetail(${p.id})">
-                <img src="${App.escapeHtml(p.imageUrl || 'https://images.unsplash.com/photo-1521572267360-ee0c2909d518?auto=format&fit=crop&w=800&q=80')}" alt="${App.escapeHtml(p.name)}" loading="lazy" class="product-img">
-                <span class="product-cat-badge">${App.escapeHtml(p.category)}</span>
-                ${p.stock <= 5 && p.stock > 0 ? '<span class="product-stock-badge low">¡Últimas ' + p.stock + ' piezas!</span>' : ''}
-                ${p.stock === 0 ? '<span class="product-stock-badge out">Agotado</span>' : ''}
-            </div>
-            <div class="product-info">
-                <div class="product-rating" title="${p.ratingAverage} de 5 estrellas (${p.reviewCount} reseñas)">
-                    <span class="stars">${ratingStars}</span>
-                    <span class="rating-num">${(p.ratingAverage || 0).toFixed(1)} (${p.reviewCount || 0})</span>
+        // Si el usuario conectado es administrador, no mostramos boton de comprar
+        const addButtonHtml = Auth.isAdmin()
+            ? ''
+            : `<button class="btn btn-sm btn-dark flex-grow-1" id="btn-add-${p.id}" ${p.stock === 0 ? 'disabled' : ''} onclick="Products.quickAddToCart(${p.id}, '${App.escapeHtml(firstSize)}', '${App.escapeHtml(firstColor)}')">
+                   ${p.stock === 0 ? 'Agotado' : 'Agregar'}
+               </button>`;
+
+        col.innerHTML = `
+            <div class="card h-100 product-card">
+                <div class="product-image-wrap" onclick="Products.showProductDetail(${p.id})">
+                    <img src="${App.escapeHtml(imgUrl)}" onerror="this.src='/img/placeholder.svg'" alt="${App.escapeHtml(p.name)}" loading="lazy" class="product-img">
+                    <span class="badge bg-white text-dark border position-absolute top-0 start-0 m-2">${App.escapeHtml(p.category)}</span>
+                    ${stockBadge}
                 </div>
-                <h3 class="product-title" onclick="Products.showProductDetail(${p.id})">${App.escapeHtml(p.name)}</h3>
-                <p class="product-desc">${App.escapeHtml(p.description || '')}</p>
-                
-                <div class="product-meta-row">
-                    <div class="product-price">$${parseFloat(p.price).toFixed(2)} <span class="currency">MXN</span></div>
-                    <div class="product-sizes-preview">${sizes.slice(0, 4).join(' · ')}</div>
-                </div>
+                <div class="card-body d-flex flex-column">
+                    <div class="d-flex align-items-center gap-1 mb-1">
+                        ${this.renderStarsHtml(p.ratingAverage)}
+                        <span class="small text-muted">(${p.reviewCount || 0})</span>
+                    </div>
+                    <h3 class="h6 fw-bold mb-1 text-dark" style="cursor:pointer;" onclick="Products.showProductDetail(${p.id})">${App.escapeHtml(p.name)}</h3>
+                    <p class="small text-muted mb-2 text-truncate">${App.escapeHtml(p.description || '')}</p>
 
-                <div class="product-card-actions">
-                    <button class="btn btn-sm btn-outline btn-detail" onclick="Products.showProductDetail(${p.id})" id="btn-view-${p.id}" title="Ver detalles y opiniones">
-                        Detalles
-                    </button>
-                    <button class="btn btn-sm btn-primary btn-add-cart" id="btn-add-${p.id}" ${p.stock === 0 ? 'disabled' : ''} onclick="Products.quickAddToCart(${p.id}, '${App.escapeHtml(firstSize)}', '${App.escapeHtml(firstColor)}')">
-                        ${p.stock === 0 ? 'Agotado' : 'Agregar'}
-                    </button>
+                    <div class="mt-auto">
+                        <div class="d-flex justify-content-between align-items-baseline mb-2">
+                            <span class="fs-5 fw-bold text-dark">$${parseFloat(p.price).toFixed(2)} <small class="fs-6 fw-normal text-muted">MXN</small></span>
+                            <small class="text-muted">${sizes.slice(0, 3).join(', ')}</small>
+                        </div>
+                        <div class="d-flex gap-2">
+                            <button class="btn btn-sm btn-outline-secondary" onclick="Products.showProductDetail(${p.id})">
+                                Ver / Comentar
+                            </button>
+                            ${addButtonHtml}
+                        </div>
+                    </div>
                 </div>
             </div>
         `;
-        return card;
+        return col;
     },
 
     async quickAddToCart(productId, size, color) {
         if (!Auth.isLoggedIn()) {
             App.openAuthModal('login');
-            App.showToast('Inicia sesión para agregar prendas a tu carrito', 'info');
+            App.showToast('Inicia sesion con una cuenta de cliente para comprar', 'info');
+            return;
+        }
+        if (Auth.isAdmin()) {
+            App.showToast('El administrador no realiza compras; usa una cuenta de cliente', 'warning');
             return;
         }
 
@@ -239,7 +268,7 @@ const Products = {
                 size,
                 color
             });
-            App.showToast('Prenda agregada al carrito', 'success');
+            App.showToast('Producto agregado al carrito', 'success');
             Cart.refreshCart();
         } catch (e) {
             App.showToast(e.message || 'Error al agregar al carrito', 'error');
@@ -252,22 +281,23 @@ const Products = {
             const p = res.data;
             this.selectedProduct = p;
 
-            const modal = document.getElementById('product-detail-modal');
-            if (!modal) return;
-
             const sizes = p.sizes ? p.sizes.split(',').map(s => s.trim()) : ['M'];
-            const colors = p.colors ? p.colors.split(',').map(c => c.trim()) : ['Estándar'];
+            const colors = p.colors ? p.colors.split(',').map(c => c.trim()) : ['Estandar'];
 
-            document.getElementById('modal-product-img').src = p.imageUrl || '';
-            document.getElementById('modal-product-img').alt = p.name;
+            const imgEl = document.getElementById('modal-product-img');
+            imgEl.src = p.imageUrl || '/img/placeholder.svg';
+            imgEl.onerror = () => { imgEl.src = '/img/placeholder.svg'; };
+
             document.getElementById('modal-product-cat').textContent = p.category;
             document.getElementById('modal-product-name').textContent = p.name;
             document.getElementById('modal-product-price').textContent = `$${parseFloat(p.price).toFixed(2)} MXN`;
-            document.getElementById('modal-product-desc').textContent = p.description || 'Sin descripción adicional.';
-            document.getElementById('modal-product-stock').textContent = p.stock > 0 ? `${p.stock} disponibles en almacén` : 'Agotado';
-            document.getElementById('modal-product-stock').className = p.stock > 0 ? 'badge badge-success' : 'badge badge-danger';
+            document.getElementById('modal-product-desc').textContent = p.description || 'Sin descripcion adicional.';
 
-            // Size Selector
+            const stockEl = document.getElementById('modal-product-stock');
+            stockEl.textContent = p.stock > 0 ? `${p.stock} disponibles` : 'Agotado';
+            stockEl.className = p.stock > 0 ? 'badge bg-success' : 'badge bg-danger';
+
+            // Selector de tallas
             const sizeContainer = document.getElementById('modal-sizes-container');
             sizeContainer.innerHTML = '';
             sizes.forEach((s, idx) => {
@@ -276,7 +306,6 @@ const Products = {
                 btn.className = `option-chip size-chip ${idx === 0 ? 'selected' : ''}`;
                 btn.textContent = s;
                 btn.dataset.size = s;
-                btn.id = `chip-size-${s.toLowerCase()}`;
                 btn.onclick = () => {
                     sizeContainer.querySelectorAll('.size-chip').forEach(c => c.classList.remove('selected'));
                     btn.classList.add('selected');
@@ -284,7 +313,7 @@ const Products = {
                 sizeContainer.appendChild(btn);
             });
 
-            // Color Selector
+            // Selector de colores
             const colorContainer = document.getElementById('modal-colors-container');
             colorContainer.innerHTML = '';
             colors.forEach((c, idx) => {
@@ -293,7 +322,6 @@ const Products = {
                 btn.className = `option-chip color-chip ${idx === 0 ? 'selected' : ''}`;
                 btn.textContent = c;
                 btn.dataset.color = c;
-                btn.id = `chip-color-${c.toLowerCase().replace(/[^a-z0-9]/g, '-')}`;
                 btn.onclick = () => {
                     colorContainer.querySelectorAll('.color-chip').forEach(chip => chip.classList.remove('selected'));
                     btn.classList.add('selected');
@@ -301,26 +329,36 @@ const Products = {
                 colorContainer.appendChild(btn);
             });
 
-            // Quantity input
             const qtyInput = document.getElementById('modal-qty-input');
             if (qtyInput) {
                 qtyInput.value = 1;
                 qtyInput.max = p.stock;
             }
 
-            // Add to Cart Button in Modal
             const addBtn = document.getElementById('modal-btn-add-cart');
             if (addBtn) {
                 addBtn.disabled = p.stock <= 0;
                 addBtn.onclick = () => this.addModalProductToCart();
             }
 
-            // Load reviews for product
-            await Reviews.loadProductReviews(p.id);
+            // Mostrar formulario de comentario si hay sesion iniciada
+            const commentWrap = document.getElementById('detail-comment-form-wrap');
+            const loginHint = document.getElementById('detail-comment-login-hint');
+            if (Auth.isLoggedIn()) {
+                commentWrap?.classList.remove('d-none');
+                loginHint?.classList.add('d-none');
+                Reviews.setDetailRating(5);
+                const input = document.getElementById('detail-comment-input');
+                if (input) input.value = '';
+            } else {
+                commentWrap?.classList.add('d-none');
+                loginHint?.classList.remove('d-none');
+            }
 
+            await Reviews.loadProductReviews(p.id);
             App.openModal('product-detail-modal');
         } catch (e) {
-            App.showToast(e.message || 'Error al obtener detalles del producto', 'error');
+            App.showToast(e.message || 'Error al cargar producto', 'error');
         }
     },
 
@@ -329,12 +367,16 @@ const Products = {
         if (!Auth.isLoggedIn()) {
             App.closeModal('product-detail-modal');
             App.openAuthModal('login');
-            App.showToast('Inicia sesión para continuar tu compra', 'info');
+            App.showToast('Inicia sesion para continuar tu compra', 'info');
+            return;
+        }
+        if (Auth.isAdmin()) {
+            App.showToast('Usa una cuenta de cliente para comprar', 'warning');
             return;
         }
 
         const sizeSelected = document.querySelector('#modal-sizes-container .size-chip.selected')?.dataset.size || 'M';
-        const colorSelected = document.querySelector('#modal-colors-container .color-chip.selected')?.dataset.color || 'Estándar';
+        const colorSelected = document.querySelector('#modal-colors-container .color-chip.selected')?.dataset.color || 'Estandar';
         const qty = parseInt(document.getElementById('modal-qty-input')?.value || '1', 10);
 
         try {
@@ -345,11 +387,11 @@ const Products = {
                 color: colorSelected
             });
             App.closeModal('product-detail-modal');
-            App.showToast(`${qty}x ${this.selectedProduct.name} agregada al carrito`, 'success');
+            App.showToast('Agregado al carrito', 'success');
             Cart.refreshCart();
             Cart.openCartDrawer();
         } catch (e) {
-            App.showToast(e.message || 'Error al agregar prenda', 'error');
+            App.showToast(e.message || 'Error al agregar al carrito', 'error');
         }
     },
 
@@ -362,32 +404,21 @@ const Products = {
             return;
         }
 
-        let html = `
-            <div class="pagination-controls" role="navigation" aria-label="Paginación de productos">
-                <button class="btn btn-sm btn-outline pagination-btn" id="btn-page-prev" ${this.currentPage === 0 ? 'disabled' : ''} onclick="Products.goToPage(${this.currentPage - 1})">
-                    &laquo; Anterior
-                </button>
-        `;
+        let html = `<ul class="pagination pagination-sm mb-0">
+            <li class="page-item ${this.currentPage === 0 ? 'disabled' : ''}">
+                <button class="page-link" onclick="Products.goToPage(${this.currentPage - 1})">Anterior</button>
+            </li>`;
 
         for (let i = 0; i < this.totalPages; i++) {
-            // Show first, last, and window around current page
-            if (i === 0 || i === this.totalPages - 1 || (i >= this.currentPage - 2 && i <= this.currentPage + 2)) {
-                html += `
-                    <button class="btn btn-sm ${i === this.currentPage ? 'btn-primary' : 'btn-outline'} pagination-page-btn" id="btn-page-${i}" onclick="Products.goToPage(${i})">
-                        ${i + 1}
-                    </button>
-                `;
-            } else if (i === this.currentPage - 3 || i === this.currentPage + 3) {
-                html += `<span class="pagination-ellipsis">...</span>`;
-            }
+            html += `<li class="page-item ${i === this.currentPage ? 'active' : ''}">
+                <button class="page-link" onclick="Products.goToPage(${i})">${i + 1}</button>
+            </li>`;
         }
 
-        html += `
-                <button class="btn btn-sm btn-outline pagination-btn" id="btn-page-next" ${this.currentPage >= this.totalPages - 1 ? 'disabled' : ''} onclick="Products.goToPage(${this.currentPage + 1})">
-                    Siguiente &raquo;
-                </button>
-            </div>
-        `;
+        html += `<li class="page-item ${this.currentPage >= this.totalPages - 1 ? 'disabled' : ''}">
+                <button class="page-link" onclick="Products.goToPage(${this.currentPage + 1})">Siguiente</button>
+            </li>
+        </ul>`;
 
         container.innerHTML = html;
     },
@@ -397,7 +428,7 @@ const Products = {
         this.currentPage = pageNumber;
         App.updateUrlParams({ page: pageNumber });
         this.loadCatalog();
-        window.scrollTo({ top: 300, behavior: 'smooth' });
+        window.scrollTo({ top: 0, behavior: 'smooth' });
     },
 
     resetFilters() {
@@ -417,3 +448,4 @@ const Products = {
         this.loadCatalog();
     }
 };
+

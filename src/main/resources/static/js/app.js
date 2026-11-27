@@ -1,7 +1,7 @@
-/**
- * Main Application Orchestrator & Router
- * Implements URL Parameter Synchronization (?page=3, ?q=ropa, ?cat=sudaderas, ?view=tracking)
- * and history state navigation (popstate).
+﻿/**
+ * Controlador principal de la aplicacion.
+ * Aqui se inicializan todos los modulos, se manejan las vistas (Catalogo, Mis Compras, Perfil, Admin)
+ * y se sincronizan los parametros de la URL.
  */
 const App = {
     currentView: 'catalog',
@@ -24,7 +24,7 @@ const App = {
     },
 
     bindGlobalEvents() {
-        // Navigation links
+        // Enlaces de navegacion entre vistas
         document.querySelectorAll('[data-navigate]').forEach(el => {
             el.addEventListener('click', (e) => {
                 e.preventDefault();
@@ -33,7 +33,7 @@ const App = {
             });
         });
 
-        // Auth Form Submissions
+        // Formulario de inicio de sesion
         const loginForm = document.getElementById('login-form');
         if (loginForm) {
             loginForm.addEventListener('submit', async (e) => {
@@ -43,24 +43,28 @@ const App = {
                 const submitBtn = document.getElementById('btn-submit-login');
 
                 if (!email || !password) {
-                    this.showToast('Ingresa tu usuario/correo y contraseña', 'warning');
+                    this.showToast('Ingresa tu correo y contrasena', 'warning');
                     return;
                 }
 
                 if (submitBtn) submitBtn.disabled = true;
                 try {
-                    await Auth.login(email, password);
+                    const user = await Auth.login(email, password);
                     this.closeModal('auth-modal');
-                    this.showToast('Bienvenido(a) a FakeShop', 'success');
+                    this.showToast(`Bienvenido, ${user.fullName}`, 'success');
+                    // Limpiar cualquier pedido de sesion anterior al iniciar sesion
+                    Tracking.reset();
                     Cart.refreshCart();
+                    Products.loadCatalog();
                 } catch (err) {
-                    this.showToast(err.message || 'Credenciales inválidas', 'error');
+                    this.showToast(err.message || 'Credenciales incorrectas', 'error');
                 } finally {
                     if (submitBtn) submitBtn.disabled = false;
                 }
             });
         }
 
+        // Formulario de registro de nuevo cliente
         const registerForm = document.getElementById('register-form');
         if (registerForm) {
             registerForm.addEventListener('submit', async (e) => {
@@ -72,7 +76,12 @@ const App = {
                 const submitBtn = document.getElementById('btn-submit-register');
 
                 if (!fullName || !email || !password) {
-                    this.showToast('Completa todos los campos obligatorios', 'warning');
+                    this.showToast('Completa los campos obligatorios', 'warning');
+                    return;
+                }
+
+                if (phone && !/^\d{10}$/.test(phone)) {
+                    this.showToast('El telefono debe tener 10 digitos numericos', 'warning');
                     return;
                 }
 
@@ -80,39 +89,29 @@ const App = {
                 try {
                     await Auth.register({ fullName, email, password, phone });
                     this.closeModal('auth-modal');
-                    this.showToast('Cuenta creada exitosamente. Bienvenido(a)', 'success');
+                    this.showToast('Cuenta de cliente creada correctamente', 'success');
+                    // Limpiar cualquier pedido de sesion anterior al registrar cuenta nueva
+                    Tracking.reset();
                     Cart.refreshCart();
+                    Products.loadCatalog();
                 } catch (err) {
-                    this.showToast(err.message || 'Error al registrarte', 'error');
+                    this.showToast(err.message || 'Error al registrar cuenta', 'error');
                 } finally {
                     if (submitBtn) submitBtn.disabled = false;
                 }
             });
         }
 
-        // Quick demo login buttons
-        document.querySelectorAll('.btn-demo-login').forEach(btn => {
-            btn.addEventListener('click', () => {
-                const type = btn.dataset.demoType;
-                if (type === 'admin') {
-                    document.getElementById('login-email').value = 'nat';
-                    document.getElementById('login-password').value = 'nat';
-                } else if (type === 'client') {
-                    document.getElementById('login-email').value = 'cliente@fakeshop.com';
-                    document.getElementById('login-password').value = 'cliente123';
-                }
-            });
-        });
-
-        // Close modal on escape key
+        // Cerrar modales con la tecla Escape
         window.addEventListener('keydown', (e) => {
             if (e.key === 'Escape') {
                 document.querySelectorAll('.modal.active').forEach(m => m.classList.remove('active'));
+                document.body.style.overflow = '';
             }
         });
     },
 
-    parseUrlAndNavigate(pushState = true) {
+    parseUrlAndNavigate() {
         const params = new URLSearchParams(window.location.search);
         const view = params.get('view') || 'catalog';
         const page = parseInt(params.get('page') || '0', 10);
@@ -120,7 +119,6 @@ const App = {
         const cat = params.get('cat') || 'all';
         const track = params.get('track') || '';
 
-        // Sync inputs
         const searchInput = document.getElementById('search-input');
         if (searchInput) {
             searchInput.value = query;
@@ -135,21 +133,28 @@ const App = {
         this.switchView(view);
 
         if (view === 'catalog') {
+            Tracking.stopAll();
             Products.loadCatalog();
         } else if (view === 'tracking') {
-            if (track) {
+            Tracking.loadUserRecentOrders();
+            // Solo cargar un pedido especifico si el usuario esta autenticado
+            // Si no hay sesion, el ?track= de la URL se ignora para evitar mostrar pedidos ajenos
+            if (track && Auth.isLoggedIn()) {
                 Tracking.loadTracking(track);
-            } else {
-                Tracking.loadUserRecentOrders();
+            } else if (track && !Auth.isLoggedIn()) {
+                // Limpiar el parametro de la URL para no contaminar la siguiente sesion
+                this.updateUrlParams({ track: null });
             }
         } else if (view === 'admin') {
+            Tracking.stopAll();
             if (Auth.isAdmin()) {
                 Admin.loadAdminProducts();
             } else {
-                this.showToast('Acceso restringido para administradores', 'error');
+                this.showToast('Acceso exclusivo para el administrador', 'error');
                 this.navigateTo('catalog');
             }
         } else if (view === 'profile') {
+            Tracking.stopAll();
             if (Auth.isLoggedIn()) {
                 Profile.loadProfileData();
             } else {
@@ -200,7 +205,7 @@ const App = {
     switchView(viewName) {
         this.currentView = viewName;
         document.querySelectorAll('.app-view').forEach(v => v.classList.add('d-none'));
-        
+
         const targetView = document.getElementById(`view-${viewName}`);
         if (targetView) {
             targetView.classList.remove('d-none');
@@ -208,7 +213,6 @@ const App = {
             document.getElementById('view-catalog')?.classList.remove('d-none');
         }
 
-        // Update nav active links
         document.querySelectorAll('[data-navigate]').forEach(link => {
             link.classList.toggle('active', link.dataset.navigate === viewName);
         });
@@ -247,25 +251,36 @@ const App = {
         this.openModal('auth-modal');
     },
 
+    // Muestra alertas visuales en la esquina inferior derecha usando iconos de Material Design
     showToast(message, type = 'info') {
         const container = document.getElementById('toast-container');
         if (!container) return;
 
-        const toast = document.createElement('div');
-        toast.className = `toast toast-${type}`;
-        
-        let indicator = '●';
+        const iconMap = {
+            success: 'check_circle',
+            error: 'error',
+            warning: 'warning',
+            info: 'info'
+        };
+        const colorMap = {
+            success: 'text-success',
+            error: 'text-danger',
+            warning: 'text-warning',
+            info: 'text-dark'
+        };
 
+        const toast = document.createElement('div');
+        toast.className = `toast-box toast-${type}`;
         toast.innerHTML = `
-            <span class="toast-bullet">${indicator}</span>
-            <span class="toast-text">${this.escapeHtml(message)}</span>
-            <button class="toast-close" onclick="this.parentElement.remove()">&times;</button>
+            <span class="material-icons-outlined ${colorMap[type] || 'text-dark'}">${iconMap[type] || 'info'}</span>
+            <span class="flex-grow-1">${this.escapeHtml(message)}</span>
+            <button type="button" class="btn-close btn-sm" onclick="this.parentElement.remove()" aria-label="Cerrar"></button>
         `;
 
         container.appendChild(toast);
+        // Aqui se cambia el tiempo (en milisegundos) que dura visible cada aviso
         setTimeout(() => {
-            toast.classList.add('fade-out');
-            setTimeout(() => toast.remove(), 400);
+            toast.remove();
         }, 4000);
     },
 
@@ -293,7 +308,8 @@ const App = {
     }
 };
 
-// Initialize on DOM load
 document.addEventListener('DOMContentLoaded', () => {
     App.init();
 });
+
+

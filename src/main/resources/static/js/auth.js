@@ -1,18 +1,18 @@
-/**
- * Auth Module
- * Handles session storage, login, registration, and role checks.
+﻿/**
+ * Modulo de sesion y roles (Cliente o Administrador).
+ * Aqui se guarda el usuario conectado en localStorage y se ocultan/muestran botones segun su rol.
  */
 const Auth = {
     currentUser: null,
 
     init() {
-        const saved = localStorage.getItem('fakeshop_user');
+        const saved = localStorage.getItem('Bryaly Crew_user');
         if (saved) {
             try {
                 this.currentUser = JSON.parse(saved);
             } catch (e) {
                 this.currentUser = null;
-                localStorage.removeItem('fakeshop_user');
+                localStorage.removeItem('Bryaly Crew_user');
             }
         }
         this.updateNavAuthUI();
@@ -33,7 +33,7 @@ const Auth = {
     async login(email, password) {
         const res = await API.login(email, password);
         this.currentUser = res.data;
-        localStorage.setItem('fakeshop_user', JSON.stringify(this.currentUser));
+        localStorage.setItem('Bryaly Crew_user', JSON.stringify(this.currentUser));
         this.updateNavAuthUI();
         return this.currentUser;
     },
@@ -41,23 +41,29 @@ const Auth = {
     async register(userData) {
         const res = await API.register(userData);
         this.currentUser = res.data;
-        localStorage.setItem('fakeshop_user', JSON.stringify(this.currentUser));
+        localStorage.setItem('Bryaly Crew_user', JSON.stringify(this.currentUser));
         this.updateNavAuthUI();
         return this.currentUser;
     },
 
     logout() {
         this.currentUser = null;
-        localStorage.removeItem('fakeshop_user');
+        localStorage.removeItem('Bryaly Crew_user');
         this.updateNavAuthUI();
-        App.showToast('Sesión cerrada correctamente', 'info');
+        // Limpiar el estado de pedidos al cerrar sesion para que no queden visibles en la siguiente sesion
+        Tracking.reset();
+        Cart.updateBadge(0);
+        App.showToast('Sesion cerrada correctamente', 'info');
         App.navigateTo('catalog');
     },
 
+    // Esta funcion muestra u oculta los botones del menu segun si es invitado, cliente o administrador
     updateNavAuthUI() {
         const guestElements = document.querySelectorAll('.auth-guest-only');
         const userElements = document.querySelectorAll('.auth-user-only');
         const adminElements = document.querySelectorAll('.auth-admin-only');
+        const clientOrGuestElements = document.querySelectorAll('.auth-client-or-guest');
+
         const userNameSpan = document.getElementById('nav-user-name');
         const userRoleBadge = document.getElementById('nav-user-role');
 
@@ -75,18 +81,24 @@ const Auth = {
             }
             if (userRoleBadge) {
                 userRoleBadge.textContent = this.isAdmin() ? 'ADMIN' : 'CLIENTE';
-                userRoleBadge.className = 'badge ' + (this.isAdmin() ? 'badge-admin' : 'badge-client');
+                userRoleBadge.className = 'badge mt-1 ' + (this.isAdmin() ? 'bg-warning text-dark' : 'bg-secondary');
             }
 
             if (this.isAdmin()) {
                 adminElements.forEach(el => el.classList.remove('d-none'));
+                // El administrador no usa el carrito de compras
+                clientOrGuestElements.forEach(el => el.classList.add('d-none'));
             } else {
                 adminElements.forEach(el => el.classList.add('d-none'));
+                clientOrGuestElements.forEach(el => el.classList.remove('d-none'));
             }
         } else {
             guestElements.forEach(el => el.classList.remove('d-none'));
             userElements.forEach(el => el.classList.add('d-none'));
             adminElements.forEach(el => el.classList.add('d-none'));
+            clientOrGuestElements.forEach(el => el.classList.remove('d-none'));
         }
     }
 };
+
+

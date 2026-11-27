@@ -1,6 +1,9 @@
-/**
- * Cart & Checkout Module
- * Handles cart drawer, item calculations, address selection (3 saved addresses) and checkout.
+﻿/**
+ * Modulo de carrito de compras y checkout (pago).
+ * Aqui se valida:
+ * - Direccion de entrega (calle, numero, codigo postal de 5 digitos y telefono de 10 digitos)
+ * - Tarjeta de pago (15-16 digitos, fecha de expiracion mayor al mes actual y CVV de 3 digitos)
+ * Al confirmar la compra, se descuenta el stock y se guarda la orden en MySQL.
  */
 const Cart = {
     cartData: {
@@ -11,47 +14,27 @@ const Cart = {
         totalItems: 0
     },
     userAddresses: [],
+    userCards: [],
 
     init() {
         this.bindEvents();
-        if (Auth.isLoggedIn()) {
+        if (Auth.isLoggedIn() && !Auth.isAdmin()) {
             this.refreshCart();
         }
     },
 
     bindEvents() {
-        const cartToggleBtn = document.getElementById('cart-toggle-btn');
-        const cartCloseBtn = document.getElementById('cart-close-btn');
-        const cartOverlay = document.getElementById('cart-overlay');
-        const checkoutBtn = document.getElementById('btn-proceed-checkout');
-
-        if (cartToggleBtn) {
-            cartToggleBtn.addEventListener('click', () => this.openCartDrawer());
-        }
-
-        if (cartCloseBtn) {
-            cartCloseBtn.addEventListener('click', () => this.closeCartDrawer());
-        }
-
-        if (cartOverlay) {
-            cartOverlay.addEventListener('click', () => this.closeCartDrawer());
-        }
-
-        if (checkoutBtn) {
-            checkoutBtn.addEventListener('click', () => this.openCheckoutModal());
-        }
-
-        // Checkout submit button
-        const confirmOrderBtn = document.getElementById('btn-confirm-order');
-        if (confirmOrderBtn) {
-            confirmOrderBtn.addEventListener('click', () => this.submitCheckout());
-        }
+        document.getElementById('cart-toggle-btn')?.addEventListener('click', () => this.openCartDrawer());
+        document.getElementById('cart-close-btn')?.addEventListener('click', () => this.closeCartDrawer());
+        document.getElementById('cart-overlay')?.addEventListener('click', () => this.closeCartDrawer());
+        document.getElementById('btn-proceed-checkout')?.addEventListener('click', () => this.openCheckoutModal());
+        document.getElementById('btn-confirm-order')?.addEventListener('click', () => this.submitCheckout());
     },
 
     openCartDrawer() {
         if (!Auth.isLoggedIn()) {
             App.openAuthModal('login');
-            App.showToast('Inicia sesión para ver tu carrito de compras', 'info');
+            App.showToast('Inicia sesion para ver tu carrito', 'info');
             return;
         }
         this.refreshCart();
@@ -65,7 +48,7 @@ const Cart = {
     },
 
     async refreshCart() {
-        if (!Auth.isLoggedIn()) {
+        if (!Auth.isLoggedIn() || Auth.isAdmin()) {
             this.updateBadge(0);
             return;
         }
@@ -84,7 +67,7 @@ const Cart = {
         const badges = document.querySelectorAll('.cart-count-badge');
         badges.forEach(b => {
             b.textContent = count;
-            b.style.display = count > 0 ? 'inline-flex' : 'none';
+            b.style.display = count > 0 ? 'inline-block' : 'none';
         });
     },
 
@@ -99,11 +82,10 @@ const Cart = {
 
         if (!this.cartData.items || this.cartData.items.length === 0) {
             container.innerHTML = `
-                <div class="empty-cart-state">
-                    <div class="empty-icon-box">0</div>
-                    <h4>Tu carrito está vacío</h4>
-                    <p>Explora nuestras prendas y encuentra tu estilo.</p>
-                    <button class="btn btn-outline btn-sm" onclick="Cart.closeCartDrawer(); App.navigateTo('catalog');">Ver catálogo</button>
+                <div class="text-center py-5">
+                    <span class="material-icons-outlined fs-1 text-muted mb-2">shopping_bag</span>
+                    <h6 class="fw-bold">Tu carrito esta vacio</h6>
+                    <p class="small text-muted">Agrega prendas desde el catalogo para continuar.</p>
                 </div>
             `;
             if (subtotalEl) subtotalEl.textContent = '$0.00 MXN';
@@ -124,24 +106,28 @@ const Cart = {
         let html = '';
         this.cartData.items.forEach(item => {
             html += `
-                <div class="cart-item" id="cart-item-${item.id}">
-                    <img src="${App.escapeHtml(item.productImageUrl || '')}" alt="${App.escapeHtml(item.productName)}" class="cart-item-img">
-                    <div class="cart-item-details">
-                        <div class="cart-item-title">${App.escapeHtml(item.productName)}</div>
-                        <div class="cart-item-variants">
-                            <span class="badge badge-sm badge-pill">Talla: ${App.escapeHtml(item.selectedSize || 'M')}</span>
-                            <span class="badge badge-sm badge-pill">${App.escapeHtml(item.selectedColor || 'Estándar')}</span>
+                <div class="d-flex gap-3 pb-3 mb-3 border-bottom" id="cart-item-${item.id}">
+                    <img src="${App.escapeHtml(item.productImageUrl || '/img/placeholder.svg')}" onerror="this.src='/img/placeholder.svg'" alt="${App.escapeHtml(item.productName)}" class="cart-item-img">
+                    <div class="flex-grow-1">
+                        <div class="fw-semibold small">${App.escapeHtml(item.productName)}</div>
+                        <div class="d-flex gap-1 my-1">
+                            <span class="badge bg-light text-dark border">Talla: ${App.escapeHtml(item.selectedSize || 'M')}</span>
+                            <span class="badge bg-light text-dark border">${App.escapeHtml(item.selectedColor || 'Estandar')}</span>
                         </div>
-                        <div class="cart-item-price">$${parseFloat(item.unitPrice).toFixed(2)} MXN</div>
-                        
-                        <div class="cart-item-controls">
-                            <div class="qty-stepper">
-                                <button type="button" class="btn-qty-minus" onclick="Cart.updateQuantity(${item.id}, ${item.quantity - 1})" title="Disminuir">-</button>
-                                <span class="qty-num">${item.quantity}</span>
-                                <button type="button" class="btn-qty-plus" onclick="Cart.updateQuantity(${item.id}, ${item.quantity + 1})" title="Aumentar" ${item.quantity >= item.availableStock ? 'disabled' : ''}>+</button>
+                        <div class="fw-bold small mb-2">$${parseFloat(item.unitPrice).toFixed(2)} MXN</div>
+
+                        <div class="d-flex align-items-center justify-content-between">
+                            <div class="btn-group btn-group-sm" role="group">
+                                <button type="button" class="btn btn-outline-secondary" onclick="Cart.updateQuantity(${item.id}, ${item.quantity - 1})">
+                                    <span class="material-icons-outlined fs-6">remove</span>
+                                </button>
+                                <span class="btn btn-outline-secondary disabled text-dark fw-bold">${item.quantity}</span>
+                                <button type="button" class="btn btn-outline-secondary" onclick="Cart.updateQuantity(${item.id}, ${item.quantity + 1})" ${item.quantity >= item.availableStock ? 'disabled' : ''}>
+                                    <span class="material-icons-outlined fs-6">add</span>
+                                </button>
                             </div>
-                            <button class="btn-remove-item" onclick="Cart.removeItem(${item.id})" title="Eliminar del carrito" id="btn-del-cart-${item.id}">
-                                Quitar
+                            <button type="button" class="btn btn-sm btn-link text-danger text-decoration-none p-0" onclick="Cart.removeItem(${item.id})">
+                                <span class="material-icons-outlined fs-5">delete_outline</span>
                             </button>
                         </div>
                     </div>
@@ -171,9 +157,9 @@ const Cart = {
             this.cartData = res.data;
             this.renderCart();
             this.updateBadge(this.cartData.totalItems);
-            App.showToast('Prenda eliminada del carrito', 'info');
+            App.showToast('Producto eliminado del carrito', 'info');
         } catch (e) {
-            App.showToast(e.message || 'Error al remover prenda', 'error');
+            App.showToast(e.message || 'Error al quitar producto', 'error');
         }
     },
 
@@ -183,31 +169,46 @@ const Cart = {
             App.openAuthModal('login');
             return;
         }
-
         if (this.cartData.items.length === 0) {
-            App.showToast('El carrito está vacío', 'warning');
+            App.showToast('Tu carrito esta vacio', 'warning');
             return;
         }
 
         this.closeCartDrawer();
 
-        // Load 3 addresses for user
+        // Cargar direcciones y tarjetas guardadas del cliente
         try {
-            const res = await API.getAddresses(Auth.getUser().id);
-            this.userAddresses = res.data || [];
+            const [addrRes, cardRes] = await Promise.all([
+                API.getAddresses(Auth.getUser().id),
+                API.getPaymentMethods(Auth.getUser().id)
+            ]);
+            this.userAddresses = addrRes.data || [];
+            this.userCards = cardRes.data || [];
             this.renderAddressSelector();
+            this.renderCardSelector();
         } catch (e) {
-            console.error('Error cargando direcciones:', e);
+            console.error('Error cargando datos de checkout:', e);
         }
 
-        // Render Checkout Summary
+        const cvvInput = document.getElementById('checkout-cardcvv');
+        if (cvvInput) cvvInput.value = '';
+
         const summaryEl = document.getElementById('checkout-order-summary');
         if (summaryEl) {
             summaryEl.innerHTML = `
-                <div class="checkout-summary-box">
-                    <div class="checkout-summary-row"><span>Prendas (${this.cartData.totalItems}):</span> <span>$${parseFloat(this.cartData.subtotal).toFixed(2)} MXN</span></div>
-                    <div class="checkout-summary-row"><span>Costo de Envío:</span> <span>${this.cartData.shippingFee == 0 ? 'GRATIS' : '$' + parseFloat(this.cartData.shippingFee).toFixed(2) + ' MXN'}</span></div>
-                    <div class="checkout-summary-row total"><span>Total a Pagar:</span> <span class="highlight">$${parseFloat(this.cartData.total).toFixed(2)} MXN</span></div>
+                <div class="border rounded p-3 bg-light">
+                    <div class="d-flex justify-content-between small mb-1">
+                        <span>Prendas (${this.cartData.totalItems}):</span>
+                        <span>$${parseFloat(this.cartData.subtotal).toFixed(2)} MXN</span>
+                    </div>
+                    <div class="d-flex justify-content-between small mb-2">
+                        <span>Envio:</span>
+                        <span>${this.cartData.shippingFee == 0 ? 'GRATIS' : '$' + parseFloat(this.cartData.shippingFee).toFixed(2) + ' MXN'}</span>
+                    </div>
+                    <div class="d-flex justify-content-between fw-bold border-top pt-2">
+                        <span>Total a Pagar:</span>
+                        <span class="text-dark">$${parseFloat(this.cartData.total).toFixed(2)} MXN</span>
+                    </div>
                 </div>
             `;
         }
@@ -217,95 +218,219 @@ const Cart = {
 
     renderAddressSelector() {
         const container = document.getElementById('checkout-addresses-list');
+        const newRadio = document.getElementById('checkout-addr-new-radio');
+        const newFields = document.getElementById('checkout-new-address-fields');
         if (!container) return;
 
         if (this.userAddresses.length === 0) {
-            container.innerHTML = `
-                <div class="alert alert-warning">
-                    No tienes direcciones registradas. Ingresa una nueva abajo:
-                </div>
-            `;
+            container.innerHTML = '<div class="alert alert-warning small mb-2">No tienes direcciones guardadas. Captura tu direccion de entrega abajo.</div>';
+            if (newRadio) newRadio.checked = true;
+            newFields?.classList.remove('d-none');
             return;
         }
 
         let html = '';
         this.userAddresses.forEach((addr, idx) => {
             const isChecked = addr.isDefault || idx === 0;
+            const numTxt = addr.streetNumber ? ` #${addr.streetNumber}` : '';
             html += `
-                <label class="address-card-radio ${isChecked ? 'selected' : ''}" id="addr-card-${addr.id}">
-                    <input type="radio" name="checkout-address" value="${addr.id}" ${isChecked ? 'checked' : ''} onchange="Cart.onAddressRadioChange(this)">
-                    <div class="address-content">
-                        <div class="address-alias-badge">${App.escapeHtml(addr.alias)} ${addr.isDefault ? '<span class="badge badge-sm badge-info">Predeterminada</span>' : ''}</div>
-                        <div class="address-recipient"><strong>${App.escapeHtml(addr.recipientName)}</strong></div>
-                        <div class="address-street">${App.escapeHtml(addr.street)}${addr.colony ? ', Col. ' + App.escapeHtml(addr.colony) : ''}</div>
-                        <div class="address-city">${App.escapeHtml(addr.city)}, ${App.escapeHtml(addr.state)} C.P. ${App.escapeHtml(addr.postalCode)}</div>
-                        <div class="address-phone">Tel: ${App.escapeHtml(addr.phone || 'No especificado')}</div>
+                <label class="selectable-card-radio ${isChecked ? 'selected' : ''}">
+                    <input class="form-check-input mt-1" type="radio" name="checkout-address" value="${addr.id}" ${isChecked ? 'checked' : ''} onchange="Cart.onAddressRadioChange(this)">
+                    <div class="small">
+                        <div class="fw-bold text-dark">${App.escapeHtml(addr.alias)} ${addr.isDefault ? '<span class="badge bg-dark ms-1">Predeterminada</span>' : ''}</div>
+                        <div>${App.escapeHtml(addr.recipientName)}</div>
+                        <div class="text-muted">${App.escapeHtml(addr.street)}${App.escapeHtml(numTxt)}${addr.colony ? ', Col. ' + App.escapeHtml(addr.colony) : ''}</div>
+                        <div class="text-muted">${App.escapeHtml(addr.city)}, ${App.escapeHtml(addr.state)} C.P. ${App.escapeHtml(addr.postalCode)} | Tel: ${App.escapeHtml(addr.phone || 'N/A')}</div>
                     </div>
                 </label>
             `;
         });
 
         container.innerHTML = html;
+        if (newRadio) newRadio.checked = false;
+        newFields?.classList.add('d-none');
     },
 
     onAddressRadioChange(radio) {
-        document.querySelectorAll('.address-card-radio').forEach(c => c.classList.remove('selected'));
-        radio.closest('.address-card-radio')?.classList.add('selected');
+        document.querySelectorAll('#checkout-addresses-list .selectable-card-radio').forEach(c => c.classList.remove('selected'));
+        radio.closest('.selectable-card-radio')?.classList.add('selected');
+
+        const newFields = document.getElementById('checkout-new-address-fields');
+        if (radio.value === 'new') {
+            newFields?.classList.remove('d-none');
+        } else {
+            newFields?.classList.add('d-none');
+        }
+    },
+
+    renderCardSelector() {
+        const container = document.getElementById('checkout-cards-list');
+        const newRadio = document.getElementById('checkout-card-new-radio');
+        const newFields = document.getElementById('checkout-new-card-fields');
+        if (!container) return;
+
+        if (this.userCards.length === 0) {
+            container.innerHTML = '<div class="alert alert-warning small mb-2">No tienes tarjetas guardadas. Ingresa una nueva tarjeta abajo.</div>';
+            if (newRadio) newRadio.checked = true;
+            newFields?.classList.remove('d-none');
+            return;
+        }
+
+        let html = '';
+        this.userCards.forEach((pm, idx) => {
+            const isChecked = idx === 0;
+            html += `
+                <label class="selectable-card-radio ${isChecked ? 'selected' : ''}">
+                    <input class="form-check-input mt-1" type="radio" name="checkout-card" value="${pm.id}" ${isChecked ? 'checked' : ''} onchange="Cart.onCardRadioChange(this)">
+                    <div class="small">
+                        <div class="fw-bold text-dark">${App.escapeHtml(pm.brand)} terminada en **** ${App.escapeHtml(pm.last4Digits)}</div>
+                        <div class="text-muted">Titular: ${App.escapeHtml(pm.cardHolder)} | Expira: ${App.escapeHtml(pm.expMonth)}/${App.escapeHtml(pm.expYear)}</div>
+                    </div>
+                </label>
+            `;
+        });
+
+        container.innerHTML = html;
+        if (newRadio) newRadio.checked = false;
+        newFields?.classList.add('d-none');
+    },
+
+    onCardRadioChange(radio) {
+        document.querySelectorAll('#checkout-cards-list .selectable-card-radio').forEach(c => c.classList.remove('selected'));
+        radio.closest('.selectable-card-radio')?.classList.add('selected');
+
+        const newFields = document.getElementById('checkout-new-card-fields');
+        if (radio.value === 'new') {
+            newFields?.classList.remove('d-none');
+        } else {
+            newFields?.classList.add('d-none');
+        }
+    },
+
+    // Valida que MM/AA sea mayor al mes y anio actual
+    validateCardExpiration(expStr) {
+        const parts = (expStr || '').trim().split('/');
+        if (parts.length !== 2) return false;
+        const month = parseInt(parts[0], 10);
+        const yearRaw = parts[1].trim();
+        if (isNaN(month) || month < 1 || month > 12 || !/^\d{2,4}$/.test(yearRaw)) return false;
+
+        const year = yearRaw.length === 2 ? 2000 + parseInt(yearRaw, 10) : parseInt(yearRaw, 10);
+        const now = new Date();
+        const curYear = now.getFullYear();
+        const curMonth = now.getMonth() + 1;
+
+        return year > curYear || (year === curYear && month > curMonth);
     },
 
     async submitCheckout() {
         if (!Auth.isLoggedIn()) return;
 
-        const selectedAddrRadio = document.querySelector('input[name="checkout-address"]:checked');
-        const customAddrInput = document.getElementById('checkout-custom-address');
-        const cardHolderInput = document.getElementById('checkout-cardholder');
-        const cardNumberInput = document.getElementById('checkout-cardnumber');
-        const cardExpInput = document.getElementById('checkout-cardexp');
-        const cardCvvInput = document.getElementById('checkout-cardcvv');
+        const selectedAddr = document.querySelector('input[name="checkout-address"]:checked');
+        const selectedCard = document.querySelector('input[name="checkout-card"]:checked');
+        const cvv = document.getElementById('checkout-cardcvv')?.value.trim() || '';
         const confirmBtn = document.getElementById('btn-confirm-order');
 
-        let addressId = selectedAddrRadio ? parseInt(selectedAddrRadio.value, 10) : null;
-        let customAddress = customAddrInput ? customAddrInput.value.trim() : '';
+        const payload = { cvv };
 
-        if (!addressId && !customAddress) {
-            App.showToast('Por favor selecciona una de tus direcciones de envío', 'warning');
+        // 1. Validacion de direccion de entrega
+        if (selectedAddr && selectedAddr.value !== 'new') {
+            payload.addressId = parseInt(selectedAddr.value, 10);
+        } else {
+            const recipient = document.getElementById('checkout-addr-recipient')?.value.trim() || '';
+            const phone = (document.getElementById('checkout-addr-phone')?.value || '').replace(/[\s-]+/g, '');
+            const street = document.getElementById('checkout-addr-street')?.value.trim() || '';
+            const streetNumber = document.getElementById('checkout-addr-number')?.value.trim() || '';
+            const colony = document.getElementById('checkout-addr-colony')?.value.trim() || '';
+            const city = document.getElementById('checkout-addr-city')?.value.trim() || '';
+            const state = document.getElementById('checkout-addr-state')?.value.trim() || '';
+            const cp = document.getElementById('checkout-addr-cp')?.value.trim() || '';
+            const saveAddress = document.getElementById('checkout-save-address')?.checked || false;
+
+            if (!recipient || street.length < 2 || !streetNumber || !city || !state) {
+                App.showToast('Completa calle, numero, ciudad, estado y destinatario', 'warning');
+                return;
+            }
+            if (!/^\d{5}$/.test(cp)) {
+                App.showToast('El codigo postal debe tener exactamente 5 digitos numericos', 'warning');
+                return;
+            }
+            if (!/^\d{10}$/.test(phone)) {
+                App.showToast('El numero de contacto debe tener exactamente 10 digitos numericos', 'warning');
+                return;
+            }
+
+            payload.customRecipientName = recipient;
+            payload.customPhone = phone;
+            payload.customStreet = street;
+            payload.customStreetNumber = streetNumber;
+            payload.customColony = colony;
+            payload.customCity = city;
+            payload.customState = state;
+            payload.customPostalCode = cp;
+            payload.saveAddress = saveAddress;
+        }
+
+        // 2. Validacion de CVV de 3 digitos
+        if (!/^\d{3}$/.test(cvv)) {
+            App.showToast('El CVV debe tener exactamente 3 digitos numericos', 'warning');
             return;
         }
 
-        const cardHolder = cardHolderInput?.value.trim() || 'TITULAR DE TARJETA';
-        const cardNumber = cardNumberInput?.value.trim() || '4242 4242 4242 4242';
+        // 3. Validacion de tarjeta guardada o tarjeta nueva
+        if (selectedCard && selectedCard.value !== 'new') {
+            payload.paymentMethodId = parseInt(selectedCard.value, 10);
+        } else {
+            const cardHolder = document.getElementById('checkout-cardholder')?.value.trim() || '';
+            const cardNumber = (document.getElementById('checkout-cardnumber')?.value || '').replace(/[\s-]+/g, '');
+            const expDate = document.getElementById('checkout-cardexp')?.value.trim() || '';
+            const saveCard = document.getElementById('checkout-save-card')?.checked || false;
+
+            if (cardHolder.length < 3) {
+                App.showToast('Ingresa el nombre del titular de la tarjeta', 'warning');
+                return;
+            }
+            if (!/^\d{15,16}$/.test(cardNumber) || /^0+$/.test(cardNumber)) {
+                App.showToast('El numero de tarjeta debe tener entre 15 y 16 digitos numericos', 'warning');
+                return;
+            }
+            if (!this.validateCardExpiration(expDate)) {
+                App.showToast('La fecha de expiracion (MM/AA) debe ser mayor al mes actual', 'warning');
+                return;
+            }
+
+            payload.cardHolder = cardHolder;
+            payload.cardNumber = cardNumber;
+            payload.expDate = expDate;
+            payload.saveCard = saveCard;
+        }
 
         if (confirmBtn) {
             confirmBtn.disabled = true;
-            confirmBtn.innerHTML = '<span class="spinner-sm"></span> Procesando pedido...';
+            confirmBtn.textContent = 'Procesando compra...';
         }
 
         try {
-            const res = await API.checkout(Auth.getUser().id, {
-                addressId,
-                customAddress: customAddress || null,
-                cardHolder,
-                cardNumber,
-                expDate: cardExpInput?.value || '12/28',
-                cvv: cardCvvInput?.value || '123'
-            });
-
+            const res = await API.checkout(Auth.getUser().id, payload);
             const order = res.data;
+
             App.closeModal('checkout-modal');
             await this.refreshCart();
+            // Refrescar catalogo para ver reflejada la reduccion de stock
+            Products.loadCatalog();
 
-            App.showToast('Compra confirmada con éxito. Guía: ' + order.trackingNumber, 'success');
-            
-            // Navigate directly to Tracking view with the new order!
+            App.showToast(`Compra guardada. Guia: ${order.trackingNumber}`, 'success');
+
             Tracking.selectedTrackingNumber = order.trackingNumber;
             App.navigateTo('tracking', { track: order.trackingNumber });
         } catch (e) {
-            App.showToast(e.message || 'Error al procesar el pedido', 'error');
+            App.showToast(e.message || 'Error al confirmar compra', 'error');
         } finally {
             if (confirmBtn) {
                 confirmBtn.disabled = false;
-                confirmBtn.innerHTML = 'Confirmar y Pagar';
+                confirmBtn.textContent = 'Confirmar Compra';
             }
         }
     }
 };
+

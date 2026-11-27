@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="600" height="600" viewBox="0 0 600 600">
+  <rect width="600" height="600" fill="#f8f9fa"/>
+  <rect x="20" y="20" width="560" height="560" rx="12" fill="#ffffff" stroke="#dee2e6" stroke-width="2"/>
+  <path d="M220 200 L260 170 L340 170 L380 200 L420 240 L385 275 L355 250 L355 410 L245 410 L245 250 L215 275 L180 240 Z" fill="none" stroke="#adb5bd" stroke-width="10" stroke-linejoin="round"/>
+  <text x="300" y="465" text-anchor="middle" font-family="Arial, sans-serif" font-size="22" fill="#6c757d">Sin imagen cargada</text>
+</svg>
+

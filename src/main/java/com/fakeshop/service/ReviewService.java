@@ -3,7 +3,6 @@ package com.fakeshop.service;
 import com.fakeshop.dto.ReviewCreateDTO;
 import com.fakeshop.dto.ReviewResponseDTO;
 import com.fakeshop.entity.Order;
-import com.fakeshop.entity.OrderItem;
 import com.fakeshop.entity.Product;
 import com.fakeshop.entity.Review;
 import com.fakeshop.entity.User;
@@ -18,6 +17,11 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 
+/**
+ * Servicio para comentarios y calificaciones de productos.
+ * Todos los usuarios pueden ver los comentarios de cualquier producto,
+ * y los clientes registrados pueden agregar comentarios directamente o desde un pedido entregado.
+ */
 @Service
 public class ReviewService {
 
@@ -41,32 +45,35 @@ public class ReviewService {
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new ResourceNotFoundException("Usuario no encontrado"));
 
-        Order order = orderRepository.findById(dto.getOrderId())
-                .orElseThrow(() -> new ResourceNotFoundException("Orden no encontrada"));
-
-        if (!order.getUserId().equals(userId)) {
-            throw new BadRequestException("No puedes calificar una orden que no te pertenece");
-        }
-
-        if (!"ENTREGADO".equalsIgnoreCase(order.getStatus())) {
-            throw new BadRequestException("Solo puedes calificar productos de órdenes que ya hayan sido ENTREGADAS");
-        }
-
         Product product = productRepository.findById(dto.getProductId())
                 .orElseThrow(() -> new ResourceNotFoundException("Producto no encontrado"));
 
-        boolean productInOrder = order.getItems().stream()
-                .anyMatch(item -> item.getProductId().equals(dto.getProductId()));
-        if (!productInOrder) {
-            throw new BadRequestException("El producto seleccionado no pertenece a esta orden");
-        }
+        Long orderIdToSave = 0L;
 
-        if (reviewRepository.existsByOrderIdAndProductIdAndUserId(dto.getOrderId(), dto.getProductId(), userId)) {
-            throw new BadRequestException("Ya has enviado una reseña para este producto en este pedido");
+        // Si viene asociado a un pedido especifico, validamos que pertenezca al usuario y este ENTREGADO
+        if (dto.getOrderId() != null && dto.getOrderId() > 0) {
+            Order order = orderRepository.findById(dto.getOrderId())
+                    .orElseThrow(() -> new ResourceNotFoundException("Pedido no encontrado"));
+
+            if (!order.getUserId().equals(userId)) {
+                throw new BadRequestException("No puedes calificar un pedido que no te pertenece");
+            }
+            if (!"ENTREGADO".equalsIgnoreCase(order.getStatus())) {
+                throw new BadRequestException("Solo puedes calificar pedidos que ya fueron ENTREGADOS");
+            }
+            boolean productInOrder = order.getItems().stream()
+                    .anyMatch(item -> item.getProductId().equals(dto.getProductId()));
+            if (!productInOrder) {
+                throw new BadRequestException("El producto no pertenece a este pedido");
+            }
+            if (reviewRepository.existsByOrderIdAndProductIdAndUserId(dto.getOrderId(), dto.getProductId(), userId)) {
+                throw new BadRequestException("Ya publicaste un comentario para este producto en este pedido");
+            }
+            orderIdToSave = dto.getOrderId();
         }
 
         Review review = new Review();
-        review.setOrderId(dto.getOrderId());
+        review.setOrderId(orderIdToSave);
         review.setProductId(dto.getProductId());
         review.setUserId(userId);
         review.setUserName(user.getFullName());
@@ -75,7 +82,7 @@ public class ReviewService {
 
         Review savedReview = reviewRepository.save(review);
 
-        // Recalculate product rating and count
+        // Recalcular el promedio de estrellas y el total de comentarios del producto
         List<Review> productReviews = reviewRepository.findByProductIdOrderByCreatedAtDesc(dto.getProductId());
         double avg = productReviews.stream().mapToInt(Review::getRating).average().orElse(0.0);
         product.setRatingAverage(Math.round(avg * 10.0) / 10.0);
